@@ -1,0 +1,519 @@
+import os
+import json
+import pandas as pd
+import streamlit as st
+
+# Directory Constants
+UPLOADED_FILES_DIR = "uploaded_files"
+BACKUP_DIR = "backup_data"
+STUDENT_TABLE_FILE = os.path.join(BACKUP_DIR, "student_table.json")
+DAT_TABLE_FILE = os.path.join(BACKUP_DIR, "dat_table.json")
+DAT_DELETED_KEYS_FILE = os.path.join(BACKUP_DIR, "dat_deleted_keys.json")
+LT_TABLE_FILE = os.path.join(BACKUP_DIR, "report_lt_1.json")
+CABIN_TABLE_FILE = os.path.join(BACKUP_DIR, "report_cabin_1.json")
+DAT_TABLE_1_FILE = os.path.join(BACKUP_DIR, "report_dat_1.json")
+DAT_TABLE_2_FILE = os.path.join(BACKUP_DIR, "dat_table_2.json")
+LT_TABLE_2_FILE = os.path.join(BACKUP_DIR, "lt_table_2.json")
+CABIN_TABLE_2_FILE = os.path.join(BACKUP_DIR, "cabin_table_2.json")
+DAT_EXCEL_FILE = os.path.join(BACKUP_DIR, "last_uploaded_dat_file.xlsx")
+DAT_EXCEL_INFO_FILE = os.path.join(BACKUP_DIR, "dat_excel_info.json")
+COMBINED_DF_DIR = os.path.join(BACKUP_DIR, "combined_data")
+EXPORTED_DATA_DIR = os.path.join(BACKUP_DIR, "exported_data")
+DAT_DATA_DIR = os.path.join(BACKUP_DIR, "dat_data")
+
+def ensure_dirs():
+    """Ensures all necessary directories exist."""
+    dirs = [UPLOADED_FILES_DIR, BACKUP_DIR, COMBINED_DF_DIR, EXPORTED_DATA_DIR, DAT_DATA_DIR]
+    for d in dirs:
+        if not os.path.exists(d):
+            os.makedirs(d)
+
+def get_column_width(data, column_name, min_width=10, max_width=50):
+    """Calculates column width based on content."""
+    if column_name not in data.columns:
+        return min_width
+    max_len = len(str(column_name))
+    for value in data[column_name]:
+        if pd.notna(value):
+            max_len = max(max_len, len(str(value)))
+    return max(min_width, min(max_len + 2, max_width))
+
+def save_combined_excel():
+    """Saves both Student and DAT tables to a single Excel file (data.xlsx)."""
+    try:
+        ensure_dirs()
+        file_path = "data.xlsx"
+        with pd.ExcelWriter(file_path, engine='xlsxwriter') as writer:
+            workbook = writer.book
+            header_format = workbook.add_format({'bold': True, 'text_wrap': True, 'valign': 'top', 'fg_color': '#D7E4BC', 'border': 1, 'align': 'center'})
+            data_format = workbook.add_format({'text_wrap': True, 'valign': 'top', 'border': 1})
+            
+            # Sheet 1: Student Info
+            _write_sheet(writer, st.session_state.student_table, 'Thông tin Học viên', header_format, data_format, ['STT', 'Họ và tên', 'Khoá', 'Ngày sinh', 'CCCD', 'Địa chỉ', 'Thầy'])
+            # Sheet 2: DAT
+            _write_sheet(writer, st.session_state.dat_table, 'DAT', header_format, data_format, ['STT', 'Họ và tên', 'Mã học viên', 'CCCD', 'Ngày sinh', 'Mã khoá', 'Tổng km', 'Tổng giờ', 'Đêm', 'Trạng thái'])
+            # Sheet 3: LT
+            _write_sheet(writer, st.session_state.lt_table, 'LT', header_format, data_format, ['STT', 'Khóa', 'Tên', 'Ngày sinh', 'Trạng thái', 'Điểm'])
+            # Sheet 4: CABIN
+            _write_sheet(writer, st.session_state.cabin_table, 'CABIN', header_format, data_format, ['STT', 'Họ và tên', 'Ngày sinh', 'CCCD', 'KHÓA', 'GIỜ HỌC', 'SỐ BÀI HỌC', 'GHI CHÚ'])
+        return True, file_path
+    except Exception as e:
+        return False, str(e)
+
+def _write_sheet(writer, table_data, sheet_name, header_format, data_format, default_cols):
+    """Helper to write a table to an Excel sheet."""
+    df = pd.DataFrame(table_data) if table_data else pd.DataFrame(columns=default_cols)
+    df.to_excel(writer, index=False, sheet_name=sheet_name)
+    worksheet = writer.sheets[sheet_name]
+    for col_num, col_name in enumerate(df.columns):
+        worksheet.write(0, col_num, col_name, header_format)
+        width = get_column_width(df, col_name)
+        worksheet.set_column(col_num, col_num, width, data_format)
+    # Set row heights
+    for row_num in range(1, len(df) + 1):
+        max_h = 15
+        for col_num in range(len(df.columns)):
+            val = str(df.iloc[row_num-1, col_num]) if pd.notna(df.iloc[row_num-1, col_num]) else ""
+            if len(val) > 30:
+                max_h = max(max_h, (len(val)//30 + 1) * 15)
+        worksheet.set_row(row_num, max_h)
+
+def save_student_table():
+    """Saves student table to JSON and Excel."""
+    try:
+        ensure_dirs()
+        from ai_utils import deduplicate_student_table
+        st.session_state.student_table = deduplicate_student_table(st.session_state.student_table)
+        with open(STUDENT_TABLE_FILE, 'w', encoding='utf-8') as f:
+            json.dump(st.session_state.student_table, f, ensure_ascii=False, indent=2)
+        save_combined_excel()
+        return True
+    except: return False
+
+def save_dat_table():
+    """Saves DAT table to JSON and Excel."""
+    try:
+        ensure_dirs()
+        from ai_utils import deduplicate_dat_table
+        st.session_state.dat_table = deduplicate_dat_table(st.session_state.dat_table)
+        with open(DAT_TABLE_FILE, 'w', encoding='utf-8') as f:
+            json.dump(st.session_state.dat_table, f, ensure_ascii=False, indent=2)
+        save_combined_excel()
+        return True
+    except: return False
+
+def load_lt_table():
+    if os.path.exists(LT_TABLE_FILE):
+        with open(LT_TABLE_FILE, 'r', encoding='utf-8') as f:
+            try: return json.load(f)
+            except: pass
+    return []
+
+def load_cabin_table():
+    if os.path.exists(CABIN_TABLE_FILE):
+        with open(CABIN_TABLE_FILE, 'r', encoding='utf-8') as f:
+            try: return json.load(f)
+            except: pass
+    return []
+
+def save_lt_table():
+    try:
+        ensure_dirs()
+        with open(LT_TABLE_FILE, 'w', encoding='utf-8') as f:
+            json.dump(st.session_state.report_lt_1, f, ensure_ascii=False, indent=2)
+        return True
+    except: return False
+
+def save_cabin_table():
+    try:
+        ensure_dirs()
+        with open(CABIN_TABLE_FILE, 'w', encoding='utf-8') as f:
+            json.dump(st.session_state.report_cabin_1, f, ensure_ascii=False, indent=2)
+        return True
+    except: return False
+
+def save_dat_table_1():
+    """Saves DAT(1) table."""
+    try:
+        ensure_dirs()
+        with open(DAT_TABLE_1_FILE, 'w', encoding='utf-8') as f:
+            json.dump(st.session_state.report_dat_1, f, ensure_ascii=False, indent=2)
+        return True
+    except: return False
+
+def load_dat_table_1():
+    if os.path.exists(DAT_TABLE_1_FILE):
+        with open(DAT_TABLE_1_FILE, 'r', encoding='utf-8') as f:
+            try: return json.load(f)
+            except: pass
+    return []
+def save_dat_table_2():
+    """Saves DAT(2) table."""
+    try:
+        ensure_dirs()
+        with open(DAT_TABLE_2_FILE, 'w', encoding='utf-8') as f:
+            json.dump(st.session_state.dat_table_2, f, ensure_ascii=False, indent=2)
+        return True
+    except: return False
+
+def save_lt_table_2():
+    """Saves LT(2) table."""
+    try:
+        ensure_dirs()
+        with open(LT_TABLE_2_FILE, 'w', encoding='utf-8') as f:
+            json.dump(st.session_state.lt_table_2, f, ensure_ascii=False, indent=2)
+        return True
+    except: return False
+
+def save_cabin_table_2():
+    """Saves CABIN(2) table."""
+    try:
+        ensure_dirs()
+        with open(CABIN_TABLE_2_FILE, 'w', encoding='utf-8') as f:
+            json.dump(st.session_state.cabin_table_2, f, ensure_ascii=False, indent=2)
+        return True
+    except: return False
+
+def load_dat_table_2():
+    if os.path.exists(DAT_TABLE_2_FILE):
+        with open(DAT_TABLE_2_FILE, 'r', encoding='utf-8') as f:
+            try: return json.load(f)
+            except: pass
+    return []
+
+def load_lt_table_2():
+    if os.path.exists(LT_TABLE_2_FILE):
+        with open(LT_TABLE_2_FILE, 'r', encoding='utf-8') as f:
+            try: return json.load(f)
+            except: pass
+    return []
+
+def load_cabin_table_2():
+    if os.path.exists(CABIN_TABLE_2_FILE):
+        with open(CABIN_TABLE_2_FILE, 'r', encoding='utf-8') as f:
+            try: return json.load(f)
+            except: pass
+    return []
+
+def load_dat_table():
+    """Loads DAT table from JSON or Excel."""
+    dat_table = []
+    if os.path.exists(DAT_TABLE_FILE):
+        with open(DAT_TABLE_FILE, 'r', encoding='utf-8') as f:
+            try:
+                from ai_utils import deduplicate_dat_table
+                dat_table = deduplicate_dat_table(json.load(f))
+            except: pass
+    
+    if not dat_table:
+        # Fallback to Excel
+        _, dat_table = load_from_data_xlsx()
+            
+    return dat_table
+
+def load_student_table():
+    """Loads student table from JSON or Excel."""
+    if os.path.exists(STUDENT_TABLE_FILE):
+        with open(STUDENT_TABLE_FILE, 'r', encoding='utf-8') as f:
+            try:
+                from ai_utils import deduplicate_student_table
+                return deduplicate_student_table(json.load(f))
+            except: pass
+    # Fallback to Excel
+    student_table, _ = load_from_data_xlsx()
+    return student_table
+
+def load_latest_combined_df():
+    """Loads the latest combined dataframe from saved files."""
+    if not os.path.exists(UPLOADED_FILES_DIR): return None
+    files = [f for f in os.listdir(UPLOADED_FILES_DIR) if f.lower().endswith(('.xlsx', '.xls'))]
+    if not files: return None
+    
+    dataframes = {}
+    for fn in files:
+        sheets = load_excel_file(os.path.join(UPLOADED_FILES_DIR, fn))
+        if sheets: dataframes[fn] = sheets
+    
+    return combine_dataframes(dataframes)
+
+def load_initial_data():
+    """Performs the full initial data loading sequence."""
+    ensure_dirs()
+    
+    # Load Student Table
+    st.session_state.student_table = load_student_table() or []
+    
+    # Load DAT Table
+    st.session_state.dat_table = load_dat_table() or []
+    
+    # Load Report 1 Tables
+    st.session_state.report_dat_1 = load_dat_table_1() or []
+    st.session_state.report_lt_1 = load_lt_table() or []
+    st.session_state.report_cabin_1 = load_cabin_table() or []
+    
+    # Load Series 2 Tables
+    st.session_state.dat_table_2 = load_dat_table_2() or []
+    st.session_state.lt_table_2 = load_lt_table_2() or []
+    st.session_state.cabin_table_2 = load_cabin_table_2() or []
+    
+    # Load Combined DF
+    st.session_state.combined_df = load_latest_combined_df()
+    
+    # Also load raw dataframes for file manager
+    if os.path.exists(UPLOADED_FILES_DIR):
+        files = [f for f in os.listdir(UPLOADED_FILES_DIR) if f.lower().endswith(('.xlsx', '.xls'))]
+        for fn in files:
+            sheets = load_excel_file(os.path.join(UPLOADED_FILES_DIR, fn))
+            if sheets: st.session_state.dataframes[fn] = sheets
+
+@st.cache_data(ttl=600, show_spinner=False)
+def load_from_data_xlsx():
+    """Loads both sheets from data.xlsx."""
+    if not os.path.exists("data.xlsx"): return None, None
+    try:
+        excel = pd.ExcelFile("data.xlsx", engine='openpyxl')
+        s_table, d_table = None, None
+        from ai_utils import deduplicate_student_table, deduplicate_dat_table
+        if 'Thông tin Học viên' in excel.sheet_names:
+            df = pd.read_excel(excel, sheet_name='Thông tin Học viên', dtype=str)
+            # Làm sạch .0 nếu có
+            for col in df.columns:
+                if any(kw in str(col).lower() for kw in ['cccd', 'cmnd', 'mã học viên', 'ma hoc vien', 'id']):
+                    df[col] = df[col].apply(clean_numeric_string)
+            s_table = deduplicate_student_table(df.to_dict('records'))
+            for i, row in enumerate(s_table): row['STT'] = i + 1
+        if 'DAT' in excel.sheet_names:
+            df = pd.read_excel(excel, sheet_name='DAT', dtype=str)
+            # Làm sạch .0 nếu có
+            for col in df.columns:
+                if any(kw in str(col).lower() for kw in ['cccd', 'cmnd', 'mã học viên', 'ma hoc vien', 'id']):
+                    df[col] = df[col].apply(clean_numeric_string)
+            d_table = deduplicate_dat_table(df.to_dict('records'))
+            for i, row in enumerate(d_table): row['STT'] = i + 1
+        return s_table, d_table
+    except: return None, None
+def cleanup_duplicates_in_data_xlsx():
+    """Cleans up duplicates in data.xlsx and syncs session state."""
+    if not os.path.exists("data.xlsx"):
+        return False, "❌ Không tìm thấy file data.xlsx"
+    
+    try:
+        excel_file = pd.ExcelFile("data.xlsx", engine='openpyxl')
+        student_table_updated = False
+        removed_student = 0
+        from ai_utils import deduplicate_student_table, deduplicate_dat_table
+        
+        if 'Thông tin Học viên' in excel_file.sheet_names:
+            df_student = pd.read_excel(excel_file, sheet_name='Thông tin Học viên', dtype=str)
+            if not df_student.empty:
+                student_list = df_student.to_dict('records')
+                deduplicated_students = deduplicate_student_table(student_list)
+                removed_student = len(student_list) - len(deduplicated_students)
+                if removed_student > 0:
+                    for i, student in enumerate(deduplicated_students):
+                        student['STT'] = i + 1
+                    st.session_state.student_table = deduplicated_students
+                    student_table_updated = True
+                else:
+                    for i, student in enumerate(deduplicated_students):
+                        student['STT'] = i + 1
+                    st.session_state.student_table = deduplicated_students
+        
+        dat_table_updated = False
+        removed_dat = 0
+        if 'DAT' in excel_file.sheet_names:
+            df_dat = pd.read_excel(excel_file, sheet_name='DAT', dtype=str)
+            if not df_dat.empty:
+                dat_list = df_dat.to_dict('records')
+                deduplicated_dat = deduplicate_dat_table(dat_list)
+                removed_dat = len(dat_list) - len(deduplicated_dat)
+                if removed_dat > 0:
+                    for i, dat_row in enumerate(deduplicated_dat):
+                        dat_row['STT'] = i + 1
+                    st.session_state.dat_table = deduplicated_dat
+                    dat_table_updated = True
+                else:
+                    for i, dat_row in enumerate(deduplicated_dat):
+                        dat_row['STT'] = i + 1
+                    st.session_state.dat_table = deduplicated_dat
+        
+        if student_table_updated or dat_table_updated or (removed_student == 0 and removed_dat == 0):
+            if 'Thông tin Học viên' in excel_file.sheet_names:
+                with open(STUDENT_TABLE_FILE, 'w', encoding='utf-8') as f:
+                    json.dump(st.session_state.student_table, f, ensure_ascii=False, indent=2)
+            if 'DAT' in excel_file.sheet_names:
+                with open(DAT_TABLE_FILE, 'w', encoding='utf-8') as f:
+                    json.dump(st.session_state.dat_table, f, ensure_ascii=False, indent=2)
+            save_combined_excel()
+            
+            if removed_student > 0 or removed_dat > 0:
+                return True, f"✅ Đã xóa {removed_student} dòng trùng lặp và cập nhật data.xlsx!"
+            return True, "✅ Không có dữ liệu trùng lặp. Dữ liệu đã được đồng bộ!"
+        return True, "Không có thay đổi nào"
+    except Exception as e:
+        return False, f"Lỗi: {str(e)}"
+def save_dat_excel_file(uploaded_file):
+    try:
+        ensure_dirs()
+        fb = uploaded_file.read()
+        with open(DAT_EXCEL_FILE, 'wb') as f: f.write(fb)
+        info = {'filename': uploaded_file.name, 'size': len(fb), 'uploaded_at': datetime.now().isoformat()}
+        with open(DAT_EXCEL_INFO_FILE, 'w', encoding='utf-8') as f:
+            json.dump(info, f, ensure_ascii=False, indent=2)
+        uploaded_file.seek(0)
+        return True
+    except: return False
+
+def load_dat_excel_info():
+    try:
+        if os.path.exists(DAT_EXCEL_INFO_FILE):
+            with open(DAT_EXCEL_INFO_FILE, 'r', encoding='utf-8') as f: return json.load(f)
+    except: pass
+    return None
+
+def get_saved_dat_excel_path():
+    return DAT_EXCEL_FILE if os.path.exists(DAT_EXCEL_FILE) else None
+
+def delete_saved_file(filename):
+    try:
+        path = os.path.join(UPLOADED_FILES_DIR, filename)
+        if os.path.exists(path): os.remove(path)
+        return True
+    except: return False
+
+def save_file_to_disk(file_bytes, filename):
+    try:
+        ensure_dirs()
+        path = os.path.join(UPLOADED_FILES_DIR, filename)
+        with open(path, 'wb') as f: f.write(file_bytes)
+        return path
+    except: return None
+
+def load_excel_file(file):
+    """Đọc file Excel với khả năng nhận diện header thông minh cho từng sheet."""
+    try:
+        # Sử dụng engine phù hợp
+        # Sử dụng engine phù hợp - kiểm tra name nếu có, nếu không thì mặc định openpyxl cho BytesIO
+        filename = getattr(file, 'name', str(file)).lower()
+        engine = 'openpyxl' if filename.endswith('.xlsx') else 'xlrd'
+        excel_file = pd.ExcelFile(file, engine=engine)
+        
+        sheets_data = {}
+        for sn in excel_file.sheet_names:
+            # 1. Đọc thô 30 dòng đầu để tìm header
+            # Không ép kiểu astype(str) mà dùng dtype=str để bảo toàn số 0 ở đầu
+            raw_df_head = pd.read_excel(excel_file, sheet_name=sn, header=None, nrows=30, engine=engine, dtype=str)
+            
+            header_row_idx = 0
+            found_header = False
+            
+            for i, row in raw_df_head.iterrows():
+                row_str = " ".join(str(val) for val in row.values).lower()
+                # Keywords để nhận diện dòng tiêu đề (bao gồm cả TCVN3/ABC)
+                if any(k in row_str for k in ['họ và tên', 'tên học viên', 'ho va ten', 'hoï vaø teän', 'stt', 'số tt', 'ngày sinh', 'cccd', 'địa chỉ', 'nơi cư trú', 'quê quán', 'trú quán', 'nôi cö truù']):
+                    header_row_idx = i
+                    found_header = True
+                    break
+            
+            # 2. Đọc lại với header đúng và bảo toàn định dạng chuỗi
+            if found_header:
+                df = pd.read_excel(excel_file, sheet_name=sn, header=header_row_idx, engine=engine, dtype=str)
+            else:
+                df = pd.read_excel(excel_file, sheet_name=sn, engine=engine, dtype=str)
+            
+            if not df.empty:
+                # 3. Làm sạch các cột ID/CCCD để tránh lỗi .0 và mất số 0 ở đầu
+                for col in df.columns:
+                    col_lower = str(col).lower()
+                    if any(kw in col_lower for kw in ['cccd', 'cmnd', 'mã học viên', 'ma hoc vien', 'mã hv', 'id', 'mã số']):
+                        df[col] = df[col].apply(clean_numeric_string)
+                
+                sheets_data[sn] = df
+                
+        return sheets_data
+    except Exception as e:
+        # Log lỗi nếu cần (trong console)
+        print(f"Error loading {file}: {e}")
+        return None
+
+def clean_numeric_string(val):
+    """Hàm bổ trợ để làm sạch dữ liệu số từ Excel."""
+    if pd.isna(val): return ""
+    # Nếu là float nguyên (có .0 ở cuối khi chuyển sang string)
+    s = str(val).strip()
+    if s.endswith('.0'):
+        s = s[:-2]
+    return s
+
+def combine_dataframes(dataframes_dict, existing_df=None):
+    all_dfs = []
+    
+    # 1. Thêm dữ liệu cũ (nếu có)
+    if existing_df is not None and not existing_df.empty:
+        all_dfs.append(existing_df)
+        
+    # 2. Thêm dữ liệu mới từ dict
+    for fn, sheets in dataframes_dict.items():
+        for sn, df in sheets.items():
+            # Kiểm tra xem sheet này đã có trong all_dfs chưa (dựa trên Nguồn_File và Sheet)
+            already_exists = False
+            if existing_df is not None and not existing_df.empty:
+                if 'Nguồn_File' in existing_df.columns and 'Sheet' in existing_df.columns:
+                    # Kiểm tra nhanh xem đã có cặp (fn, sn) chưa
+                    if ((existing_df['Nguồn_File'] == fn) & (existing_df['Sheet'] == sn)).any():
+                        already_exists = True
+            
+            if not already_exists:
+                df = df.copy()
+                df['Nguồn_File'] = fn
+                df['Sheet'] = sn
+                all_dfs.append(df)
+            
+    if not all_dfs: 
+        return None
+    
+    return pd.concat(all_dfs, ignore_index=True)
+
+def save_combined_df(df):
+    """Lưu dataframe tổng hợp vào disk"""
+    if df is None or df.empty: return False
+    try:
+        ensure_dirs()
+        # Lưu file với timestamp
+        ts = datetime.now().strftime('%Y%m%d_%H%M%S')
+        path = os.path.join(COMBINED_DF_DIR, f"combined_{ts}.xlsx")
+        df.to_excel(path, index=False)
+        return True
+    except: return False
+
+def check_and_auto_sync():
+    """Checks if auto-sync is needed and runs it."""
+    if st.session_state.sync_config.get('sync_enabled'):
+        last_sync = st.session_state.sync_config.get('last_auto_sync_time', 0)
+        interval = st.session_state.sync_config.get('auto_sync_interval', 600)
+        if time.time() - last_sync > interval:
+            try:
+                save_student_table()
+                st.session_state.sync_config['last_auto_sync_time'] = time.time()
+                st.session_state.sync_config['last_sync'] = datetime.now().isoformat()
+                return True
+            except: pass
+    return False
+
+def save_exported_data(df, format_type='excel'):
+    """Lưu dữ liệu đã xuất vào folder backup."""
+    try:
+        ensure_dirs()
+        from datetime import datetime
+        ts = datetime.now().strftime('%Y%m%d_%H%M%S')
+        ext = 'xlsx' if format_type == 'excel' else 'csv'
+        filename = f"exported_data_{ts}.{ext}"
+        path = os.path.join(EXPORTED_DATA_DIR, filename)
+        
+        if format_type == 'excel':
+            df.to_excel(path, index=False)
+        else:
+            df.to_csv(path, index=False, encoding='utf-8-sig')
+        return True
+    except:
+        return False

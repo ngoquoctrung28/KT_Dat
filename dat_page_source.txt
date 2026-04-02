@@ -1,0 +1,12 @@
+=== LoadPhienSQL references ===
+loadPhienSQL.js" type="text/javascript" async ></script> </body></html>
+---
+
+
+=== Ajax calls ===
+
+
+=== PHP endpoints found ===
+"ThemXe.php"
+"DBHV.php"
+"xemphien.php"

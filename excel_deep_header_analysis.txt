@@ -1,0 +1,200 @@
+
+=== Sheet: DAT (1) ===
+Row 1: None | None | None | None | None | None | None | None | None | None
+Row 2: None | [Merged with B2:H2: BÁO CÁO KẾT QUẢ ĐÀO TẠO THỰC HÀNH LÁI XE TRÊN ĐƯỜNG CỦA KHÓA GHÉP C1K15] | [Merged with B2:H2: BÁO CÁO KẾT QUẢ ĐÀO TẠO THỰC HÀNH LÁI XE TRÊN ĐƯỜNG CỦA KHÓA GHÉP C1K15] | [Merged with B2:H2: BÁO CÁO KẾT QUẢ ĐÀO TẠO THỰC HÀNH LÁI XE TRÊN ĐƯỜNG CỦA KHÓA GHÉP C1K15] | [Merged with B2:H2: BÁO CÁO KẾT QUẢ ĐÀO TẠO THỰC HÀNH LÁI XE TRÊN ĐƯỜNG CỦA KHÓA GHÉP C1K15] | [Merged with B2:H2: BÁO CÁO KẾT QUẢ ĐÀO TẠO THỰC HÀNH LÁI XE TRÊN ĐƯỜNG CỦA KHÓA GHÉP C1K15] | [Merged with B2:H2: BÁO CÁO KẾT QUẢ ĐÀO TẠO THỰC HÀNH LÁI XE TRÊN ĐƯỜNG CỦA KHÓA GHÉP C1K15] | [Merged with B2:H2: BÁO CÁO KẾT QUẢ ĐÀO TẠO THỰC HÀNH LÁI XE TRÊN ĐƯỜNG CỦA KHÓA GHÉP C1K15] | None | None
+Row 3: None | None | None | (  Ngày báo cáo:  …./02/2026 ) | None | None | None | None | None | None
+Row 4: None | None | None | None | None | None | None | None | None | None
+Row 5: [Merged with A5:A6: STT] | [Merged with B5:B6: HỌ VÀ TÊN] | [Merged with C5:C6: MÃ HỌC VIÊN] | [Merged with D5:D6: NGÀY SINH] | [Merged with E5:E6: MÃ KHÓA
+HỌC] | [Merged with F5:G5: ĐÀO TẠO THỰC HÀNH 
+TRÊN ĐƯỜNG GIAO THÔNG] | [Merged with F5:G5: ĐÀO TẠO THỰC HÀNH 
+TRÊN ĐƯỜNG GIAO THÔNG] | [Merged with H5:H6: GHI CHÚ] | None | None
+Row 6: [Merged with A5:A6: STT] | [Merged with B5:B6: HỌ VÀ TÊN] | [Merged with C5:C6: MÃ HỌC VIÊN] | [Merged with D5:D6: NGÀY SINH] | [Merged with E5:E6: MÃ KHÓA
+HỌC] | THỜI GIAN | QUÃNG ĐƯỜNG | [Merged with H5:H6: GHI CHÚ] | None | None
+Row 7: 1 | Hồ Ngọc Hiếu Tâm | 92005-20250820140708127 | 17/06/2007 | HẠNG B.01 K11 KG 25/08/2025. | 19h39 | 716 km | None | None | None
+Row 8: 2 | Trần Anh Thư | 92005-20251031-170920 | 24/07/2000 | HẠNG B.01 K14 KG 03/11/2025. | 13h16 | 712.982 km | None | None | None
+Row 9: 3 | Võ Thị Lan Thi | 92005-20251115-133745 | 15/11/1993 | HẠNG B.01K15 KG 17/11/2025. | 17h26 | 717.709 km | None | None | None
+Row 10: 4 | Ngô Trường Phát | 92005-20250326140850990 | 06/12/2003 | HẠNG B K07 KG 11/04/2025. | 22h10 | 823.891 km | None | None | None
+
+=== Sheet: LT(1) ===
+Row 1: None | None | None | BÁO CÁO KẾT QUẢ HOÀN THÀNH ĐÀO TẠO LÝ THUYẾT TỪ XA CỦA KHÓA GHÉP C1K15 | None | None | None | None | None | None | None | None | None | None | None | None | None | None | None | None | None
+Row 2: None | None | None | None | None | None | None | [Merged with H2:M2: (  Ngày báo cáo:  …./02/2026 )] | [Merged with H2:M2: (  Ngày báo cáo:  …./02/2026 )] | [Merged with H2:M2: (  Ngày báo cáo:  …./02/2026 )] | [Merged with H2:M2: (  Ngày báo cáo:  …./02/2026 )] | [Merged with H2:M2: (  Ngày báo cáo:  …./02/2026 )] | [Merged with H2:M2: (  Ngày báo cáo:  …./02/2026 )] | None | None | None | None | None | None | None | None
+Row 3: None | None | None | None | None | None | None | None | None | None | None | None | None | None | None | None | None | None | None | None | None
+Row 4: [Merged with A4:A8: STT] | [Merged with B4:B8: Khóa] | [Merged with C4:C8: Tên] | [Merged with D4:D8: Ngày sinh] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | None
+Row 5: [Merged with A4:A8: STT] | [Merged with B4:B8: Khóa] | [Merged with C4:C8: Tên] | [Merged with D4:D8: Ngày sinh] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | None
+Row 6: [Merged with A4:A8: STT] | [Merged with B4:B8: Khóa] | [Merged with C4:C8: Tên] | [Merged with D4:D8: Ngày sinh] | [Merged with E6:E8: Trạng
+thái] | [Merged with F6:G6: Đạo đức
+ VHGT
+ PCCC] | [Merged with F6:G6: Đạo đức
+ VHGT
+ PCCC] | [Merged with H6:I6: Kỹ thuật
+ lái xe, kt nâng hạng] | [Merged with H6:I6: Kỹ thuật
+ lái xe, kt nâng hạng] | [Merged with J6:K6: Cấu tạo 
+sửa chữa] | [Merged with J6:K6: Cấu tạo 
+sửa chữa] | [Merged with L6:Q6: Pháp luật 
+GTĐB] | [Merged with L6:Q6: Pháp luật 
+GTĐB] | [Merged with L6:Q6: Pháp luật 
+GTĐB] | [Merged with L6:Q6: Pháp luật 
+GTĐB] | [Merged with L6:Q6: Pháp luật 
+GTĐB] | [Merged with L6:Q6: Pháp luật 
+GTĐB] | [Merged with R6:S6: Mô phỏng] | [Merged with R6:S6: Mô phỏng] | [Merged with T6:T8: Thời gian đạt] | None
+Row 7: [Merged with A4:A8: STT] | [Merged with B4:B8: Khóa] | [Merged with C4:C8: Tên] | [Merged with D4:D8: Ngày sinh] | [Merged with E6:E8: Trạng
+thái] | [Merged with F7:F8: Điểm] | [Merged with G7:G8: Trạng 
+thái] | [Merged with H7:H8: Điểm] | [Merged with I7:I8: Trạng 
+thái] | [Merged with J7:J8: Điểm] | [Merged with K7:K8: Trạng 
+thái] | [Merged with L7:M7: PL1 
+Luật trật tự] | [Merged with L7:M7: PL1 
+Luật trật tự] | [Merged with N7:O7: PL2 
+Biển báo] | [Merged with N7:O7: PL2 
+Biển báo] | [Merged with P7:Q7: PL3 
+Xử lý THGT] | [Merged with P7:Q7: PL3 
+Xử lý THGT] | [Merged with R7:R8: Điểm] | [Merged with S7:S8: Trạng 
+thái] | [Merged with T6:T8: Thời gian đạt] | None
+Row 8: [Merged with A4:A8: STT] | [Merged with B4:B8: Khóa] | [Merged with C4:C8: Tên] | [Merged with D4:D8: Ngày sinh] | [Merged with E6:E8: Trạng
+thái] | [Merged with F7:F8: Điểm] | [Merged with G7:G8: Trạng 
+thái] | [Merged with H7:H8: Điểm] | [Merged with I7:I8: Trạng 
+thái] | [Merged with J7:J8: Điểm] | [Merged with K7:K8: Trạng 
+thái] | [Merged with L8: Điểm] | [Merged with M8: Trạng 
+thái] | [Merged with N8: Điểm] | [Merged with O8: Trạng 
+thái] | [Merged with P8: Điểm] | [Merged with Q8: Trạng
+ thái] | [Merged with R7:R8: Điểm] | [Merged with S7:S8: Trạng 
+thái] | [Merged with T6:T8: Thời gian đạt] | None
+Row 9: 1 | HẠNG B K07 KG 11/04/2025. | Ngô Trường Phát | 06/12/2003 | Đạt | 7.87 | Đạt | 7.01 | Đạt | 7.08 | Đạt | 7.43 | Đạt | 7.13 | Đạt | 7.07 | Đạt | 8.13 | Đạt | 14:20, 22/01/2026 | None
+Row 10: 2 | HẠNG B K15 KG 07/08/2025. | Đặng Thế Thiên An | 22/06/2007 | Đạt | 10 | Đạt | 10 | Đạt | 10 | Đạt | 10 | Đạt | 10 | Đạt | 10 | Đạt | 8.28 | Đạt | 08:58, 29/09/2025 | None
+
+=== Sheet: CABIN(1) ===
+Row 1: None | None | None | None | None | None | None | None | None
+Row 2: None | None | None | None | None | None | None | None | None
+Row 3: None | BÁO CÁO KẾT QUẢ ĐÀO TẠO LÁI XE TRÊN CABIN MÔ PHỎNG CỦA KHÓA GHÉP C1K15 | None | None | None | None | None | None | None
+Row 4: None | None | (  Ngày báo cáo: …./02/2026  ) | None | None | None | None | None | None
+Row 5: None | None | None | None | None | None | None | None | None
+Row 6: None | None | None | None | None | None | None | None | None
+Row 7: STT | HỌ VÀ TÊN | NGÀY SINH | CCCD | KHÓA |  GIỜ HỌC | SỐ 
+BÀI HỌC | GHI CHÚ | None
+Row 8: 1 | Ngô Trường Phát | 06/12/2003 | 092203002807 | HẠNG B K07 KG 11/04/2025. | 2h04 | 8 | Đáp ứng quy định | None
+Row 9: 2 | Đặng Thế Thiên An | 22/06/2007 | 092207002295 | HẠNG B K15 KG 07/08/2025. | 2h12 | 8 | Đáp ứng quy định | None
+Row 10: 3 | Trần Bảo Trung | 29/08/1993 | 096093006446 | HẠNG B K17 KG 27/08/2025. | 2h15 | 8 | Đáp ứng quy định | None
+
+=== Sheet: DAT (2) ===
+Row 1: None | None | None | None | None | None | None | None | None | None
+Row 2: None | [Merged with B2:G2: BÁO CÁO KẾT QUẢ ĐÀO TẠO THỰC HÀNH LÁI XE TRÊN ĐƯỜNG 
+GIAO THÔNG THEO DANH SÁCH HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC 
+NHẬN HOÀN THÀNH KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with B2:G2: BÁO CÁO KẾT QUẢ ĐÀO TẠO THỰC HÀNH LÁI XE TRÊN ĐƯỜNG 
+GIAO THÔNG THEO DANH SÁCH HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC 
+NHẬN HOÀN THÀNH KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with B2:G2: BÁO CÁO KẾT QUẢ ĐÀO TẠO THỰC HÀNH LÁI XE TRÊN ĐƯỜNG 
+GIAO THÔNG THEO DANH SÁCH HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC 
+NHẬN HOÀN THÀNH KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with B2:G2: BÁO CÁO KẾT QUẢ ĐÀO TẠO THỰC HÀNH LÁI XE TRÊN ĐƯỜNG 
+GIAO THÔNG THEO DANH SÁCH HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC 
+NHẬN HOÀN THÀNH KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with B2:G2: BÁO CÁO KẾT QUẢ ĐÀO TẠO THỰC HÀNH LÁI XE TRÊN ĐƯỜNG 
+GIAO THÔNG THEO DANH SÁCH HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC 
+NHẬN HOÀN THÀNH KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with B2:G2: BÁO CÁO KẾT QUẢ ĐÀO TẠO THỰC HÀNH LÁI XE TRÊN ĐƯỜNG 
+GIAO THÔNG THEO DANH SÁCH HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC 
+NHẬN HOÀN THÀNH KHÓA ĐÀO TẠO GHÉP C1K15] | None | None | None
+Row 3: None | None | None | (  Ngày báo cáo:  …./02/2026 ) | None | None | None | None | None | None
+Row 4: None | None | None | None | None | None | None | None | None | None
+Row 5: [Merged with A5:A6: STT] | [Merged with B5:B6: HỌ VÀ TÊN] | [Merged with C5:C6: MÃ HỌC VIÊN] | [Merged with D5:D6: NGÀY SINH] | [Merged with E5:E6: MÃ KHÓA
+HỌC] | [Merged with F5:G5: ĐÀO TẠO THỰC HÀNH 
+TRÊN ĐƯỜNG GIAO THÔNG] | [Merged with F5:G5: ĐÀO TẠO THỰC HÀNH 
+TRÊN ĐƯỜNG GIAO THÔNG] | [Merged with H5:H6: GHI CHÚ] | None | None
+Row 6: [Merged with A5:A6: STT] | [Merged with B5:B6: HỌ VÀ TÊN] | [Merged with C5:C6: MÃ HỌC VIÊN] | [Merged with D5:D6: NGÀY SINH] | [Merged with E5:E6: MÃ KHÓA
+HỌC] | THỜI GIAN | QUÃNG ĐƯỜNG | [Merged with H5:H6: GHI CHÚ] | None | None
+Row 7: 1 | Hồ Ngọc Hiếu Tâm | 92005-20250820140708127 | 17/06/2007 | HẠNG B.01 K11 KG 25/08/2025. | 19h39 | 716 km | None | None | None
+Row 8: 2 | Trần Anh Thư | 92005-20251031-170920 | 24/07/2000 | HẠNG B.01 K14 KG 03/11/2025. | 13h16 | 712.982 km | None | None | None
+Row 9: 3 | Võ Thị Lan Thi | 92005-20251115-133745 | 15/11/1993 | HẠNG B.01K15 KG 17/11/2025. | 17h26 | 717.709 km | None | None | None
+Row 10: 4 | Ngô Trường Phát | 92005-20250326140850990 | 06/12/2003 | HẠNG B K07 KG 11/04/2025. | 22h10 | 823.891 km | None | None | None
+
+=== Sheet: LT (2) ===
+Row 1: None | None | None | [Merged with D1:O1: BÁO CÁO KẾT QUẢ ĐÀO TẠO LÝ THUYẾT TỪ XATHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with D1:O1: BÁO CÁO KẾT QUẢ ĐÀO TẠO LÝ THUYẾT TỪ XATHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with D1:O1: BÁO CÁO KẾT QUẢ ĐÀO TẠO LÝ THUYẾT TỪ XATHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with D1:O1: BÁO CÁO KẾT QUẢ ĐÀO TẠO LÝ THUYẾT TỪ XATHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with D1:O1: BÁO CÁO KẾT QUẢ ĐÀO TẠO LÝ THUYẾT TỪ XATHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with D1:O1: BÁO CÁO KẾT QUẢ ĐÀO TẠO LÝ THUYẾT TỪ XATHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with D1:O1: BÁO CÁO KẾT QUẢ ĐÀO TẠO LÝ THUYẾT TỪ XATHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with D1:O1: BÁO CÁO KẾT QUẢ ĐÀO TẠO LÝ THUYẾT TỪ XATHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with D1:O1: BÁO CÁO KẾT QUẢ ĐÀO TẠO LÝ THUYẾT TỪ XATHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with D1:O1: BÁO CÁO KẾT QUẢ ĐÀO TẠO LÝ THUYẾT TỪ XATHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with D1:O1: BÁO CÁO KẾT QUẢ ĐÀO TẠO LÝ THUYẾT TỪ XATHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with D1:O1: BÁO CÁO KẾT QUẢ ĐÀO TẠO LÝ THUYẾT TỪ XATHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | None | None | None | None | None | None
+Row 2: None | None | None | None | None | [Merged with F2:L2: (  Ngày báo cáo:  …../02/2026 )] | [Merged with F2:L2: (  Ngày báo cáo:  …../02/2026 )] | [Merged with F2:L2: (  Ngày báo cáo:  …../02/2026 )] | [Merged with F2:L2: (  Ngày báo cáo:  …../02/2026 )] | [Merged with F2:L2: (  Ngày báo cáo:  …../02/2026 )] | [Merged with F2:L2: (  Ngày báo cáo:  …../02/2026 )] | [Merged with F2:L2: (  Ngày báo cáo:  …../02/2026 )] | None | None | None | None | None | None | None | None | None
+Row 3: None | None | None | None | None | None | None | None | None | None | None | None | None | None | None | None | None | None | None | None | None
+Row 4: [Merged with A4:A8: STT] | [Merged with B4:B8: Khóa] | [Merged with C4:C8: Tên] | [Merged with D4:D8: Ngày sinh] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | [Merged with E4:T4: Tiến độ chương trình đào tạo] | None
+Row 5: [Merged with A4:A8: STT] | [Merged with B4:B8: Khóa] | [Merged with C4:C8: Tên] | [Merged with D4:D8: Ngày sinh] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | [Merged with E5:T5: Bảng điểm] | None
+Row 6: [Merged with A4:A8: STT] | [Merged with B4:B8: Khóa] | [Merged with C4:C8: Tên] | [Merged with D4:D8: Ngày sinh] | [Merged with E6:E8: Trạng
+thái] | [Merged with F6:G6: Đạo đức
+ VHGT
+ PCCC] | [Merged with F6:G6: Đạo đức
+ VHGT
+ PCCC] | [Merged with H6:I6: Kỹ thuật
+ lái xe, kt nâng hạng] | [Merged with H6:I6: Kỹ thuật
+ lái xe, kt nâng hạng] | [Merged with J6:K6: Cấu tạo 
+sửa chữa] | [Merged with J6:K6: Cấu tạo 
+sửa chữa] | [Merged with L6:Q6: Pháp luật 
+GTĐB] | [Merged with L6:Q6: Pháp luật 
+GTĐB] | [Merged with L6:Q6: Pháp luật 
+GTĐB] | [Merged with L6:Q6: Pháp luật 
+GTĐB] | [Merged with L6:Q6: Pháp luật 
+GTĐB] | [Merged with L6:Q6: Pháp luật 
+GTĐB] | [Merged with R6:S6: Mô phỏng] | [Merged with R6:S6: Mô phỏng] | [Merged with T6:T8: Thời gian đạt] | None
+Row 7: [Merged with A4:A8: STT] | [Merged with B4:B8: Khóa] | [Merged with C4:C8: Tên] | [Merged with D4:D8: Ngày sinh] | [Merged with E6:E8: Trạng
+thái] | [Merged with F7:F8: Điểm] | [Merged with G7:G8: Trạng 
+thái] | [Merged with H7:H8: Điểm] | [Merged with I7:I8: Trạng 
+thái] | [Merged with J7:J8: Điểm] | [Merged with K7:K8: Trạng 
+thái] | [Merged with L7:M7: PL1 
+Luật trật tự] | [Merged with L7:M7: PL1 
+Luật trật tự] | [Merged with N7:O7: PL2 
+Biển báo] | [Merged with N7:O7: PL2 
+Biển báo] | [Merged with P7:Q7: PL3 
+Xử lý THGT] | [Merged with P7:Q7: PL3 
+Xử lý THGT] | [Merged with R7:R8: Điểm] | [Merged with S7:S8: Trạng 
+thái] | [Merged with T6:T8: Thời gian đạt] | None
+Row 8: [Merged with A4:A8: STT] | [Merged with B4:B8: Khóa] | [Merged with C4:C8: Tên] | [Merged with D4:D8: Ngày sinh] | [Merged with E6:E8: Trạng
+thái] | [Merged with F7:F8: Điểm] | [Merged with G7:G8: Trạng 
+thái] | [Merged with H7:H8: Điểm] | [Merged with I7:I8: Trạng 
+thái] | [Merged with J7:J8: Điểm] | [Merged with K7:K8: Trạng 
+thái] | Điểm | Trạng 
+thái | Điểm | Trạng 
+thái | Điểm | Trạng
+ thái | [Merged with R7:R8: Điểm] | [Merged with S7:S8: Trạng 
+thái] | [Merged with T6:T8: Thời gian đạt] | None
+Row 9: 1 | HẠNG B K07 KG 11/04/2025. | Ngô Trường Phát | 06/12/2003 | Đạt | 7.87 | Đạt | 7.01 | Đạt | 7.08 | Đạt | 7.43 | Đạt | 7.13 | Đạt | 7.07 | Đạt | 8.13 | Đạt | 14:20, 22/01/2026 | None
+Row 10: 2 | HẠNG B K15 KG 07/08/2025. | Đặng Thế Thiên An | 22/06/2007 | Đạt | 10 | Đạt | 10 | Đạt | 10 | Đạt | 10 | Đạt | 10 | Đạt | 10 | Đạt | 8.28 | Đạt | 08:58, 29/09/2025 | None
+
+=== Sheet: CABIN (2) ===
+Row 1: None | None | None | None | None | None | None | None | None | None | None | None | None
+Row 2: None | [Merged with B2:H2: BÁO CÁO KẾT QUẢ ĐÀO TẠO CABIN MÔ PHỎNGTHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with B2:H2: BÁO CÁO KẾT QUẢ ĐÀO TẠO CABIN MÔ PHỎNGTHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with B2:H2: BÁO CÁO KẾT QUẢ ĐÀO TẠO CABIN MÔ PHỎNGTHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with B2:H2: BÁO CÁO KẾT QUẢ ĐÀO TẠO CABIN MÔ PHỎNGTHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with B2:H2: BÁO CÁO KẾT QUẢ ĐÀO TẠO CABIN MÔ PHỎNGTHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with B2:H2: BÁO CÁO KẾT QUẢ ĐÀO TẠO CABIN MÔ PHỎNGTHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | [Merged with B2:H2: BÁO CÁO KẾT QUẢ ĐÀO TẠO CABIN MÔ PHỎNGTHEO DANH SÁCH 
+HỌC VIÊN ĐƯỢC CẤP GIẤY XÁC NHẬN HOÀN THÀNH 
+KHÓA ĐÀO TẠO GHÉP C1K15] | None | None | None | None | None
+Row 3: None | None | [Merged with C3:F3: (  Ngày báo cáo: …../02/2026  )] | [Merged with C3:F3: (  Ngày báo cáo: …../02/2026  )] | [Merged with C3:F3: (  Ngày báo cáo: …../02/2026  )] | [Merged with C3:F3: (  Ngày báo cáo: …../02/2026  )] | None | None | None | None | None | None | None
+Row 4: None | None | None | None | None | None | None | None | None | None | None | None | None
+Row 5: STT | HỌ VÀ TÊN | NGÀY SINH | CCCD | KHÓA |  GIỜ HỌC | SỐ 
+BÀI HỌC | GHI CHÚ | None | None | None | None | None
+Row 6: 1 | Ngô Trường Phát | 06/12/2003 | 092203002807 | HẠNG B K07 KG 11/04/2025. | 2h04 | 8 | Đáp ứng quy định | None | None | None | None | None
+Row 7: 2 | Đặng Thế Thiên An | 22/06/2007 | 092207002295 | HẠNG B K15 KG 07/08/2025. | 2h12 | 8 | Đáp ứng quy định | None | None | None | None | None
+Row 8: 3 | Trần Bảo Trung | 29/08/1993 | 096093006446 | HẠNG B K17 KG 27/08/2025. | 2h15 | 8 | Đáp ứng quy định | None | None | None | None | None
+Row 9: 4 | Phạm Hồng Thời | 23/06/1995 | 042095005277 | HẠNG B K18 KG 09/09/2025. | 2h05 | 8 | Đáp ứng quy định | None | None | None | None | None
+Row 10: 5 | Trần Trung Hiếu | 06/10/2007 | 092207000995 | HẠNG B K19 KG 30/09/2025. | 2h15 | 8 | Đáp ứng quy định | None | None | None | None | None

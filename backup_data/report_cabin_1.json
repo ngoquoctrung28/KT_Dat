@@ -1,0 +1,1332 @@
+[
+  {
+    "STT": 1,
+    "Họ và tên": "NGUYỄN HOÀNG NAM",
+    "Ngày sinh": "22/07/1991",
+    "CCCD": "092091009912",
+    "KHÓA": "HẠNG B K21 KG 22/10/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 2,
+    "Họ và tên": "NGUYỄN THÀNH ĐẠT",
+    "Ngày sinh": "08/12/2007",
+    "CCCD": "087207015095",
+    "KHÓA": "HẠNG C1K17 KG 18/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 3,
+    "Họ và tên": "TRỊNH CÔNG QUÂN",
+    "Ngày sinh": "09/09/1999",
+    "CCCD": "038099028122",
+    "KHÓA": "HẠNG BK24 KG 04/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 4,
+    "Họ và tên": "THẠCH SẦM AN",
+    "Ngày sinh": "03/05/1984",
+    "CCCD": "086084000449",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 5,
+    "Họ và tên": "NGUYỄN PHƯỚC HOÀN",
+    "Ngày sinh": "01/07/1997",
+    "CCCD": "087097011898",
+    "KHÓA": "HẠNG B.01K17 KG 29/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 6,
+    "Họ và tên": "TRẦN TOÀN HẬU",
+    "Ngày sinh": "30/01/1998",
+    "CCCD": "087198000504",
+    "KHÓA": "HẠNG B.01K17 KG 29/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 7,
+    "Họ và tên": "ĐỖ PHẠM ANH VỸ",
+    "Ngày sinh": "15/03/2006",
+    "CCCD": "093206008016",
+    "KHÓA": "HẠNG C1K16 KG 13/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 8,
+    "Họ và tên": "ĐỖ THÀNH ĐẠT",
+    "Ngày sinh": "28/07/2005",
+    "CCCD": "035205001167",
+    "KHÓA": "HẠNG B K16 KG 14/08/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 9,
+    "Họ và tên": "TRƯƠNG THÀNH LƯỢM",
+    "Ngày sinh": "10/12/1990",
+    "CCCD": "095090004534",
+    "KHÓA": "HẠNG B K16 KG 14/08/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 10,
+    "Họ và tên": "LÊ ĐÌNH TÙNG",
+    "Ngày sinh": "04/02/1988",
+    "CCCD": "092088000078",
+    "KHÓA": "HẠNG B K20 KG 09/10/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 11,
+    "Họ và tên": "TRẦN THANH THOẢNG",
+    "Ngày sinh": "01/07/1986",
+    "CCCD": "087186004416",
+    "KHÓA": "HẠNG B K23 KG 26/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 12,
+    "Họ và tên": "PHẠM VĂN TRỌNG",
+    "Ngày sinh": "20/06/1983",
+    "CCCD": "089083013547",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 13,
+    "Họ và tên": "LƯƠNG QUỲNH NHƯ",
+    "Ngày sinh": "20/06/2000",
+    "CCCD": "096300003319",
+    "KHÓA": "HẠNG B.01K15 KG 17/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 14,
+    "Họ và tên": "NGUYỄN HỮU DUY",
+    "Ngày sinh": "29/08/1999",
+    "CCCD": "087099009859",
+    "KHÓA": "HẠNG C1 K12 KG 25/09/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 15,
+    "Họ và tên": "ĐẶNG THỊ MỘNG THU",
+    "Ngày sinh": "10/11/1972",
+    "CCCD": "092172015243",
+    "KHÓA": "HẠNG B.01K16 KG 15/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 16,
+    "Họ và tên": "LÊ NGUYỄN NGUYỆT TIÊN",
+    "Ngày sinh": "22/02/1997",
+    "CCCD": "092197011198",
+    "KHÓA": "HẠNG B.01K16 KG 15/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 17,
+    "Họ và tên": "PHẠM THÀNH VĂN",
+    "Ngày sinh": "27/05/2001",
+    "CCCD": "093201001694",
+    "KHÓA": "HẠNG BK24 KG 04/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 18,
+    "Họ và tên": "NGUYỄN LÊ THIÊN",
+    "Ngày sinh": "29/08/2006",
+    "CCCD": "087206002267",
+    "KHÓA": "HẠNG C1 K14 KG 06/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 19,
+    "Họ và tên": "TRẦN MINH TIẾN",
+    "Ngày sinh": "02/01/2003",
+    "CCCD": "093203003628",
+    "KHÓA": "HẠNG C1K17 KG 18/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 20,
+    "Họ và tên": "LÊ THỊ NGỌC TRÂN",
+    "Ngày sinh": "15/08/2003",
+    "CCCD": "094303014743",
+    "KHÓA": "HẠNG BK24 KG 04/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 21,
+    "Họ và tên": "TRẦN THANH TIỀN",
+    "Ngày sinh": "01/01/1987",
+    "CCCD": "091087019639",
+    "KHÓA": "HẠNG BK24 KG 04/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 22,
+    "Họ và tên": "ĐOÀN TRỌNG NGHĨA",
+    "Ngày sinh": "26/12/1999",
+    "CCCD": "087099007074",
+    "KHÓA": "HẠNG BK24 KG 04/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 23,
+    "Họ và tên": "PHAN TRI TRÚC ANH",
+    "Ngày sinh": "02/06/1969",
+    "CCCD": "092169006804",
+    "KHÓA": "HẠNG B.01 K08 KG 30/06/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 24,
+    "Họ và tên": "BÙI PHƯỚC DUY",
+    "Ngày sinh": "14/10/2001",
+    "CCCD": "082201013984",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 25,
+    "Họ và tên": "LƯU PHƯƠNG UYÊN",
+    "Ngày sinh": "02/11/2007",
+    "CCCD": "064307010391",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 26,
+    "Họ và tên": "HUỲNH THANH HẬU",
+    "Ngày sinh": "30/12/1993",
+    "CCCD": "087093014112",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 27,
+    "Họ và tên": "NGUYỄN HOÀNG KHANG",
+    "Ngày sinh": "16/10/2005",
+    "CCCD": "087205003010",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 28,
+    "Họ và tên": "MẠC THANH TRIỀU",
+    "Ngày sinh": "12/09/1988",
+    "CCCD": "086088011934",
+    "KHÓA": "HẠNG C1 K03 KG 20/03/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 29,
+    "Họ và tên": "NGUYỄN NGỌC NGÂN",
+    "Ngày sinh": "06/11/2007",
+    "CCCD": "086307005005",
+    "KHÓA": "HẠNG B K22 KG 04/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 30,
+    "Họ và tên": "NGUYỄN THỊ HOÀNG QUYÊN",
+    "Ngày sinh": "21/10/1998",
+    "CCCD": "082198006235",
+    "KHÓA": "HẠNG B.01K15 KG 17/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 31,
+    "Họ và tên": "TRẦN THỊ THÙY DƯƠNG",
+    "Ngày sinh": "21/11/1991",
+    "CCCD": "092219007240",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 32,
+    "Họ và tên": "TRẦN THỊ OANH",
+    "Ngày sinh": "08/10/1980",
+    "CCCD": "086180000111",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 33,
+    "Họ và tên": "LÊ VĂN THANH",
+    "Ngày sinh": "02/01/1984",
+    "CCCD": "092084001033",
+    "KHÓA": "HẠNG B K22 KG 04/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 34,
+    "Họ và tên": "VÕ NGUYỄN HOÀNG VŨ",
+    "Ngày sinh": "07/11/1982",
+    "CCCD": "089082000010",
+    "KHÓA": "HẠNG B K19 KG 30/09/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 35,
+    "Họ và tên": "NGUYỄN THỊ Ý",
+    "Ngày sinh": "25/11/2001",
+    "CCCD": "082301014990",
+    "KHÓA": "HẠNG B K19 KG 30/09/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 36,
+    "Họ và tên": "LÊ HỮU NGHĨA",
+    "Ngày sinh": "03/04/2001",
+    "CCCD": "082201005596",
+    "KHÓA": "HẠNG B K19 KG 30/09/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 37,
+    "Họ và tên": "ĐINH ĐỨC MINH",
+    "Ngày sinh": "29/12/2004",
+    "CCCD": "075204003726",
+    "KHÓA": "HẠNG C1 K14 KG 06/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 38,
+    "Họ và tên": "NGÔ ĐÌNH DŨNG",
+    "Ngày sinh": "18/07/2000",
+    "CCCD": "086200000121",
+    "KHÓA": "HẠNG BK25 KG 17/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 39,
+    "Họ và tên": "PHẠM THÀNH ĐẠT",
+    "Ngày sinh": "12/01/1991",
+    "CCCD": "082091001893",
+    "KHÓA": "HẠNG B K21 KG 22/10/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 40,
+    "Họ và tên": "ĐÀO HOÀNG QUỲNH",
+    "Ngày sinh": "17/01/1991",
+    "CCCD": "092091007494",
+    "KHÓA": "HẠNG C1 K14 KG 06/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 41,
+    "Họ và tên": "NGUYỄN VĂN LÊ",
+    "Ngày sinh": "29/08/1990",
+    "CCCD": "094090001417",
+    "KHÓA": "HẠNG C1 K14 KG 06/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 42,
+    "Họ và tên": "NGÔ MINH TRÍ",
+    "Ngày sinh": "22/07/2001",
+    "CCCD": "092201004557",
+    "KHÓA": "HẠNG C1 K14 KG 06/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 43,
+    "Họ và tên": "NGUYỄN ĐÌNH KHÔI",
+    "Ngày sinh": "25/05/1983",
+    "CCCD": "079083028804",
+    "KHÓA": "HẠNG C1 K14 KG 06/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 44,
+    "Họ và tên": "VÕ KIỀU PHƯƠNG",
+    "Ngày sinh": "02/02/2003",
+    "CCCD": "074303005389",
+    "KHÓA": "HẠNG BK11 KG 03/06/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 45,
+    "Họ và tên": "HỨA HIẾU ĐẠO",
+    "Ngày sinh": "06/05/2007",
+    "CCCD": "092207007270",
+    "KHÓA": "HẠNG C1 K15 27/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 46,
+    "Họ và tên": "BÙI NHÂN ANH TRỌNG",
+    "Ngày sinh": "19/08/2007",
+    "CCCD": "083207008299",
+    "KHÓA": "HẠNG C1K16 KG 13/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 47,
+    "Họ và tên": "NGUYỄN TRUNG HIẾU",
+    "Ngày sinh": "12/05/1984",
+    "CCCD": "083084015477",
+    "KHÓA": "HẠNG C1 K15 27/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 48,
+    "Họ và tên": "NGUYỄN HOÀNG HUY",
+    "Ngày sinh": "26/01/2001",
+    "CCCD": "083201009524",
+    "KHÓA": "HẠNG C1 K10 KG 14/08/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 49,
+    "Họ và tên": "HUỲNH TẤN DƯƠNG",
+    "Ngày sinh": "01/02/1998",
+    "CCCD": "083098001399",
+    "KHÓA": "HẠNG C1K16 KG 13/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 50,
+    "Họ và tên": "ĐẶNG NGUYỄN QUANG HUY",
+    "Ngày sinh": "13/04/1988",
+    "CCCD": "083088010984",
+    "KHÓA": "HẠNG C1K16 KG 13/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 51,
+    "Họ và tên": "TRẦN THANH VÀNG",
+    "Ngày sinh": "09/02/1997",
+    "CCCD": "083097004398",
+    "KHÓA": "HẠNG C1K16 KG 13/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 52,
+    "Họ và tên": "DƯƠNG MINH TỶ",
+    "Ngày sinh": "07/06/2003",
+    "CCCD": "095203002005",
+    "KHÓA": "HẠNG B K19 KG 30/09/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 53,
+    "Họ và tên": "LÊ HOÀI NHÂN",
+    "Ngày sinh": "18/12/1985",
+    "CCCD": "082085020578",
+    "KHÓA": "HẠNG BK25 KG 17/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 54,
+    "Họ và tên": "VỎ THỊ CẨM NHUNG",
+    "Ngày sinh": "13/02/1990",
+    "CCCD": "086190013647",
+    "KHÓA": "HẠNG B K18 KG 09/09/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 55,
+    "Họ và tên": "PHẠM KIỀU MỘNG DIỄM",
+    "Ngày sinh": "13/09/1989",
+    "CCCD": "092189011819",
+    "KHÓA": "HẠNG B K18 KG 09/09/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 56,
+    "Họ và tên": "HỒ THIÊN TÀI",
+    "Ngày sinh": "04/11/1996",
+    "CCCD": "092096001119",
+    "KHÓA": "HẠNG C1K16 KG 13/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 57,
+    "Họ và tên": "LÂM KHÁNH UYÊN",
+    "Ngày sinh": "16/04/2003",
+    "CCCD": "092303000265",
+    "KHÓA": "HẠNG B K23 KG 26/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 58,
+    "Họ và tên": "TRẦN THỊ MỸ NHÂN",
+    "Ngày sinh": "24/06/2003",
+    "CCCD": "096303012486",
+    "KHÓA": "HẠNG B K23 KG 26/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 59,
+    "Họ và tên": "TRẦN THANH HUY",
+    "Ngày sinh": "11/11/2004",
+    "CCCD": "091204018609",
+    "KHÓA": "HẠNG B.01K15 KG 17/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 60,
+    "Họ và tên": "VI ĐỨC HẬU",
+    "Ngày sinh": "22/01/1994",
+    "CCCD": "086094004354",
+    "KHÓA": "HẠNG C1 K14 KG 06/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 61,
+    "Họ và tên": "NGUYỄN MINH DUY",
+    "Ngày sinh": "29/04/2005",
+    "CCCD": "092205010826",
+    "KHÓA": "HẠNG C1 K12 KG 25/09/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 62,
+    "Họ và tên": "NGUYỄN THỊ VÂN KHÁNH",
+    "Ngày sinh": "09/11/2007",
+    "CCCD": "086307005535",
+    "KHÓA": "HẠNG B K18 KG 09/09/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 63,
+    "Họ và tên": "BÙI TỐ GIA NGHI",
+    "Ngày sinh": "02/08/1997",
+    "CCCD": "094197002144",
+    "KHÓA": "HẠNG B.01K15 KG 17/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 64,
+    "Họ và tên": "NGUYỄN THỊ TUYẾT GẤM",
+    "Ngày sinh": "16/01/1998",
+    "CCCD": "093198006845",
+    "KHÓA": "HẠNG B.01K17 KG 29/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 65,
+    "Họ và tên": "TRẦN NGỌC TRÂM ANH",
+    "Ngày sinh": "05/12/1999",
+    "CCCD": "086199007529",
+    "KHÓA": "HẠNG B.01K17 KG 29/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 66,
+    "Họ và tên": "NGUYỄN YẾN VI",
+    "Ngày sinh": "22/12/1999",
+    "CCCD": "094199007209",
+    "KHÓA": "HẠNG B.01K17 KG 29/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 67,
+    "Họ và tên": "LÊ TRƯỜNG PHÁT",
+    "Ngày sinh": "11/08/2007",
+    "CCCD": "087207003236",
+    "KHÓA": "HẠNG BK24 KG 04/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 68,
+    "Họ và tên": "TRẦN TUYẾT ANH",
+    "Ngày sinh": "12/07/2004",
+    "CCCD": "051304001127",
+    "KHÓA": "HẠNG BK24 KG 04/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 69,
+    "Họ và tên": "LÂM KỲ VĂN",
+    "Ngày sinh": "10/12/2000",
+    "CCCD": "092300005281",
+    "KHÓA": "HẠNG BK25 KG 17/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 70,
+    "Họ và tên": "NGUYỄN PHÚ QUÝ",
+    "Ngày sinh": "30/04/2001",
+    "CCCD": "092201000303",
+    "KHÓA": "HẠNG BK25 KG 17/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 71,
+    "Họ và tên": "NGUYỄN THỊ QUỲNH NHƯ",
+    "Ngày sinh": "25/01/2003",
+    "CCCD": "092303003536",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 72,
+    "Họ và tên": "NGUYỄN TRÀ MY",
+    "Ngày sinh": "04/12/2007",
+    "CCCD": "094307003429",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 73,
+    "Họ và tên": "ĐINH HỮU DŨNG",
+    "Ngày sinh": "10/02/1988",
+    "CCCD": "031088009716",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 74,
+    "Họ và tên": "TRƯƠNG TRUNG NHÂN",
+    "Ngày sinh": "05/02/2007",
+    "CCCD": "092207011882",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 75,
+    "Họ và tên": "PHẠM ANH DUY",
+    "Ngày sinh": "18/04/1998",
+    "CCCD": "087098013561",
+    "KHÓA": "HẠNG C1 K15 27/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 76,
+    "Họ và tên": "NGUYỄN THỊ KIM NGỌC",
+    "Ngày sinh": "03/11/2005",
+    "CCCD": "092305001690",
+    "KHÓA": "HẠNG B K17 KG 27/08/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 77,
+    "Họ và tên": "CHÂU QUỐC BẢO",
+    "Ngày sinh": "04/08/2001",
+    "CCCD": "094201012951",
+    "KHÓA": "HẠNG B K01 KG 13/01/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 78,
+    "Họ và tên": "NGUYỄN KHẢI DUY",
+    "Ngày sinh": "10/01/2003",
+    "CCCD": "096203001099",
+    "KHÓA": "HẠNG C1K17 KG 18/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 79,
+    "Họ và tên": "ĐOÀN NGUYỄN PHƯỚC TÀI",
+    "Ngày sinh": "24/09/2007",
+    "CCCD": "095207010113",
+    "KHÓA": "HẠNG BK25 KG 17/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 80,
+    "Họ và tên": "BÀNH THANH TOÀN",
+    "Ngày sinh": "27/11/2001",
+    "CCCD": "089201000040",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 81,
+    "Họ và tên": "NGUYỄN QUỐC VIỆT",
+    "Ngày sinh": "12/08/1996",
+    "CCCD": "086096006312",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 82,
+    "Họ và tên": "HÀ MINH MẪN",
+    "Ngày sinh": "21/08/2005",
+    "CCCD": "086205005610",
+    "KHÓA": "HẠNG C1K17 KG 18/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 83,
+    "Họ và tên": "TRẦN ĐẶNG HOÀNG THÔNG",
+    "Ngày sinh": "20/09/2001",
+    "CCCD": "094201014730",
+    "KHÓA": "HẠNG C1 K15 27/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 84,
+    "Họ và tên": "NGUYỄN BẢO ÂN",
+    "Ngày sinh": "06/11/2000",
+    "CCCD": "095200003444",
+    "KHÓA": "HẠNG C1 K15 27/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 85,
+    "Họ và tên": "TRẦN QUỐC DIỄN",
+    "Ngày sinh": "29/07/2004",
+    "CCCD": "096204005530",
+    "KHÓA": "HẠNG C1K16 KG 13/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 86,
+    "Họ và tên": "HUỲNH NGỌC MAI",
+    "Ngày sinh": "27/09/1993",
+    "CCCD": "092193003469",
+    "KHÓA": "HẠNG BK24 KG 04/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 87,
+    "Họ và tên": "NGUYỄN KIM NGỌC",
+    "Ngày sinh": "25/05/2007",
+    "CCCD": "082307003213",
+    "KHÓA": "HẠNG BK14 KG 15/07/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 88,
+    "Họ và tên": "NGUYỄN NGỌC THÚY VY",
+    "Ngày sinh": "25/06/2001",
+    "CCCD": "079301017321",
+    "KHÓA": "HẠNG BK14 KG 15/07/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 89,
+    "Họ và tên": "NGUYỄN TRUNG LƯƠNG",
+    "Ngày sinh": "19/08/1998",
+    "CCCD": "096098006251",
+    "KHÓA": "HẠNG BK05 KG 12/03/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 90,
+    "Họ và tên": "NGUYỄN THỊ ÁNH TUYẾT",
+    "Ngày sinh": "24/05/1988",
+    "CCCD": "087188010679",
+    "KHÓA": "HẠNG BK11 KG 03/06/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 91,
+    "Họ và tên": "VÕ BÁ LINH",
+    "Ngày sinh": "08/04/1994",
+    "CCCD": "092094000788",
+    "KHÓA": "HẠNG B K23 KG 26/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 92,
+    "Họ và tên": "TRẦN THỊ BÍCH TUYỀN",
+    "Ngày sinh": "03/05/1988",
+    "CCCD": "092188004992",
+    "KHÓA": "HẠNG B.01 K11 KG 25/08/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 93,
+    "Họ và tên": "HUỲNH VIẾT THẠO",
+    "Ngày sinh": "06/09/1986",
+    "CCCD": "083086004278",
+    "KHÓA": "HẠNG C1K17 KG 18/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 94,
+    "Họ và tên": "LƯU THANH SANG",
+    "Ngày sinh": "01/08/1990",
+    "CCCD": "089090028810",
+    "KHÓA": "HẠNG C1 K05 KG 01/05/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 95,
+    "Họ và tên": "TRƯƠNG THỊ TÂM",
+    "Ngày sinh": "01/06/1981",
+    "CCCD": "082181008248",
+    "KHÓA": "HẠNG B.01K15 KG 17/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 96,
+    "Họ và tên": "TRẦN SĨ ANH",
+    "Ngày sinh": "27/08/1996",
+    "CCCD": "083096010557",
+    "KHÓA": "HẠNG B.01K15 KG 17/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 97,
+    "Họ và tên": "CAO THỊ BẠCH TUYẾT",
+    "Ngày sinh": "23/01/1997",
+    "CCCD": "083197012876",
+    "KHÓA": "HẠNG B.01K17 KG 29/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 98,
+    "Họ và tên": "NGUYỄN THỊ THU TRANG",
+    "Ngày sinh": "10/03/1976",
+    "CCCD": "084176001692",
+    "KHÓA": "HẠNG B.01 K11 KG 25/08/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 99,
+    "Họ và tên": "TRƯƠNG QUANG LỤC",
+    "Ngày sinh": "29/06/1993",
+    "CCCD": "096093010868",
+    "KHÓA": "HẠNG C1 K10 KG 14/08/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 100,
+    "Họ và tên": "PHẠM TRƯỜNG GIANG",
+    "Ngày sinh": "01/01/1989",
+    "CCCD": "092089000050",
+    "KHÓA": "HẠNG BK06 KG 18/03/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 101,
+    "Họ và tên": "PHẠM BÍCH HẠNH",
+    "Ngày sinh": "06/07/1996",
+    "CCCD": "092196002420",
+    "KHÓA": "HẠNG B.01K16 KG 15/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 102,
+    "Họ và tên": "ĐINH VĂN MẸO",
+    "Ngày sinh": "07/06/1987",
+    "CCCD": "083087005037",
+    "KHÓA": "HẠNG C1K16 KG 13/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 103,
+    "Họ và tên": "HUỲNH H VƯƠNG THIÊN TÔN",
+    "Ngày sinh": "06/09/2007",
+    "CCCD": "092207011720",
+    "KHÓA": "HẠNG C1 K14 KG 06/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 104,
+    "Họ và tên": "ĐẶNG HỮU THẠNH",
+    "Ngày sinh": "04/01/2005",
+    "CCCD": "091205010333",
+    "KHÓA": "HẠNG C1 K14 KG 06/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 105,
+    "Họ và tên": "NGUYỄN THỊ YẾN NHƯ",
+    "Ngày sinh": "07/07/1998",
+    "CCCD": "083198008993",
+    "KHÓA": "HẠNG B K23 KG 26/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 106,
+    "Họ và tên": "TRẦN QUỐC HÙNG",
+    "Ngày sinh": "03/11/2005",
+    "CCCD": "084205005331",
+    "KHÓA": "HẠNG BK24 KG 04/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 107,
+    "Họ và tên": "NGUYỄN HỒNG SƠN",
+    "Ngày sinh": "03/02/1997",
+    "CCCD": "084097009940",
+    "KHÓA": "HẠNG BK25 KG 17/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 108,
+    "Họ và tên": "NGUYỄN THỊ CẨM NHI",
+    "Ngày sinh": "24/11/2007",
+    "CCCD": "084307005937",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 109,
+    "Họ và tên": "VÕ THỊ XUÂN KHOA",
+    "Ngày sinh": "01/01/1992",
+    "CCCD": "084192006427",
+    "KHÓA": "HẠNG B.01K15 KG 17/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 110,
+    "Họ và tên": "NGUYỄN THỊ MINH THÙY",
+    "Ngày sinh": "10/07/1995",
+    "CCCD": "083195007303",
+    "KHÓA": "HẠNG B.01K16 KG 15/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 111,
+    "Họ và tên": "LÊ HOÀNG TRỌNG",
+    "Ngày sinh": "29/01/1995",
+    "CCCD": "083095002781",
+    "KHÓA": "HẠNG B.01K16 KG 15/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 112,
+    "Họ và tên": "LÂM QUỐC HÙNG",
+    "Ngày sinh": "13/04/1993",
+    "CCCD": "084093008111",
+    "KHÓA": "HẠNG C1K16 KG 13/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 113,
+    "Họ và tên": "HUỲNH VĂN LY",
+    "Ngày sinh": "01/01/1957",
+    "CCCD": "084057000743",
+    "KHÓA": "HẠNG C1K16 KG 13/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 114,
+    "Họ và tên": "HUỲNH TÙNG KIÊN",
+    "Ngày sinh": "05/08/1970",
+    "CCCD": "084070000179",
+    "KHÓA": "HẠNG C1K16 KG 13/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 115,
+    "Họ và tên": "HOÀNG ANH KHÔI",
+    "Ngày sinh": "03/09/2005",
+    "CCCD": "092205005625",
+    "KHÓA": "HẠNG C1K16 KG 13/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 116,
+    "Họ và tên": "HUỲNH ĐỨC NGHĨA",
+    "Ngày sinh": "01/02/1990",
+    "CCCD": "084090008453",
+    "KHÓA": "HẠNG C1K17 KG 18/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 117,
+    "Họ và tên": "BÙI THANH CẦN",
+    "Ngày sinh": "23/09/1980",
+    "CCCD": "092080002498",
+    "KHÓA": "HẠNG C1K17 KG 18/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 118,
+    "Họ và tên": "TRẦN LÊ ANH TUẤN",
+    "Ngày sinh": "12/04/2005",
+    "CCCD": "092205000773",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 119,
+    "Họ và tên": "NGUYỄN HỬU HẠNH",
+    "Ngày sinh": "29/12/1975",
+    "CCCD": "092075003726",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 120,
+    "Họ và tên": "NGUYỄN NGỌC YẾN",
+    "Ngày sinh": "29/05/1998",
+    "CCCD": "091198007209",
+    "KHÓA": "HẠNG BK26 KG 30/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 121,
+    "Họ và tên": "NGUYỄN HỮU ĐỊNH",
+    "Ngày sinh": "20/01/2004",
+    "CCCD": "092204000500",
+    "KHÓA": "HẠNG BK25 KG 17/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 122,
+    "Họ và tên": "NGUYỄN THỊ KIM ANH",
+    "Ngày sinh": "03/10/1997",
+    "CCCD": "089197008530",
+    "KHÓA": "HẠNG BK25 KG 17/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 123,
+    "Họ và tên": "TRẦN VĂN TUẤN",
+    "Ngày sinh": "21/11/1984",
+    "CCCD": "082084024161",
+    "KHÓA": "HẠNG BK13 KG 02/07/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 124,
+    "Họ và tên": "HỒ CHÍ CƯỜNG",
+    "Ngày sinh": "04/02/1994",
+    "CCCD": "092094002488",
+    "KHÓA": "HẠNG C1K16 KG 13/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 125,
+    "Họ và tên": "HUỲNH HỒ CHIỂU",
+    "Ngày sinh": "13/03/1994",
+    "CCCD": "083094006720",
+    "KHÓA": "HẠNG BK24 KG 04/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 126,
+    "Họ và tên": "NGUYỄN THỊ SẼ",
+    "Ngày sinh": "26/08/1984",
+    "CCCD": "083184001136",
+    "KHÓA": "HẠNG B.01K17 KG 29/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 127,
+    "Họ và tên": "NGUYỄN THỊ MỸ DUYÊN",
+    "Ngày sinh": "30/09/2003",
+    "CCCD": "083303011840",
+    "KHÓA": "HẠNG B K18 KG 09/09/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 128,
+    "Họ và tên": "LƯƠNG THỊ KIỀU NGÂN",
+    "Ngày sinh": "16/03/2005",
+    "CCCD": "094305009202",
+    "KHÓA": "HẠNG B K19 KG 30/09/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 129,
+    "Họ và tên": "HUỲNH NGỌC HIẾU",
+    "Ngày sinh": "19/09/1997",
+    "CCCD": "083097001713",
+    "KHÓA": "HẠNG B K23 KG 26/11/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 130,
+    "Họ và tên": "NGUYỄN TẤN SANG",
+    "Ngày sinh": "12/07/1995",
+    "CCCD": "087095008856",
+    "KHÓA": "HẠNG B K16 KG 14/08/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 131,
+    "Họ và tên": "PHAN THANH HẢI",
+    "Ngày sinh": "19/02/1990",
+    "CCCD": "084090016751",
+    "KHÓA": "HẠNG C1K17 KG 18/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 132,
+    "Họ và tên": "ĐỒNG NHỰT TƯỜNG",
+    "Ngày sinh": "28/01/2004",
+    "CCCD": "083204001967",
+    "KHÓA": "HẠNG C1K17 KG 18/12/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  },
+  {
+    "STT": 133,
+    "Họ và tên": "DƯƠNG THỊ TUYẾT ANH",
+    "Ngày sinh": "15/02/2007",
+    "CCCD": "092307000549",
+    "KHÓA": "HẠNG BK14 KG 15/07/2025",
+    "GIỜ HỌC": "3h00",
+    "SỐ BÀI HỌC": "8",
+    "GHI CHÚ": "Đáp ứng quy định"
+  }
+]

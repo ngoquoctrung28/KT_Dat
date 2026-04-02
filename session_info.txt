@@ -1,0 +1,26 @@
+LoadPhienSQL button value: '113|92005-20220605152505887|1'
+MaHocVien button value: '92005-20220605152505887'
+  Button class=['MaHocVien', 'btn', 'btn-success'] value='92005-20220605152505887'
+  Button class=['LoadPhienSQL', 'btn', 'btn-warning'] value='113|92005-20220605152505887|1'
+  Button class=['btn', 'btn-danger', 'XoaHocVien'] value='del92005-20220605152505887'
+
+LoadPhienSQL button value: '207|92005-20220608092824647|1'
+MaHocVien button value: '92005-20220608092824647'
+  Button class=['MaHocVien', 'btn', 'btn-success'] value='92005-20220608092824647'
+  Button class=['LoadPhienSQL', 'btn', 'btn-warning'] value='207|92005-20220608092824647|1'
+  Button class=['btn', 'btn-danger', 'XoaHocVien'] value='del92005-20220608092824647'
+
+LoadPhienSQL button value: '240|92005-20220608145823937|1'
+MaHocVien button value: '92005-20220608145823937'
+  Button class=['MaHocVien', 'btn', 'btn-success'] value='92005-20220608145823937'
+  Button class=['LoadPhienSQL', 'btn', 'btn-warning'] value='240|92005-20220608145823937|1'
+  Button class=['btn', 'btn-danger', 'XoaHocVien'] value='del92005-20220608145823937'
+
+
+
+Trying endpoints:
+GET /LoadPhienSQL.php -> 404, length=302
+GET /getPhienHoc.php -> 404, length=302
+GET /phien-hoc.php -> 404, length=302
+GET /api/phien.php -> 404, length=302
+GET /getHVDetail.php -> 404, length=302
