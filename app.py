@@ -57,9 +57,34 @@ from db_utils import (
 )
 
 import concurrent.futures
+import extra_streamlit_components as etc
 
-# --- AUTHENTICATION UI ---
+# Initialize Cookie Manager for Persistent Login
+if 'cookie_manager' not in st.session_state:
+    st.session_state.cookie_manager = etc.CookieManager()
+
+def check_persistent_login():
+    """Auto-login using cookies if available"""
+    if st.session_state.get('user_id'):
+        return
+    
+    cookies = st.session_state.cookie_manager.get_all()
+    token = cookies.get('remember_token')
+    
+    if token:
+        from db_utils import check_remember_token
+        user = check_remember_token(token)
+        if user:
+            st.session_state.user_id = user['id']
+            st.session_state.username = user['username']
+            st.session_state.user_role = user['role']
+            # Re-register device
+            register_user_device(user['id'], get_device_id())
+            st.rerun()
 def show_auth_page():
+    # Auto-login check at start of auth page
+    check_persistent_login()
+    
     apply_custom_styles()
     
     st.markdown("""
@@ -100,6 +125,13 @@ def show_auth_page():
                             st.session_state.user_id = user['id']
                             st.session_state.username = user['username']
                             st.session_state.user_role = user['role']
+                            
+                            # Handle "Remember Me" (Cookie)
+                            if remember:
+                                from db_utils import set_remember_token
+                                token, expiry = set_remember_token(user['id'])
+                                st.session_state.cookie_manager.set('remember_token', token, expires_at=expiry)
+                            
                             st.success(msg)
                             time.sleep(0.5)
                             st.rerun()

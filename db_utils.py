@@ -11,10 +11,16 @@ from typing import Optional, Dict, List, Tuple
 from pathlib import Path
 
 # Database path - shared between both apps
-DB_PATH = Path(__file__).parent / "data" / "users.db"
-
-# Ensure data directory exists
-DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+# Professional check for Render Persistent Disk
+import os
+RENDER_DISK_PATH = "/data/users.db"
+if os.path.exists("/data") and os.access("/data", os.W_OK):
+    DB_PATH = Path(RENDER_DISK_PATH)
+    print(f"INFO: Using Render Persistent Disk at {DB_PATH}")
+else:
+    DB_PATH = Path(__file__).parent / "data" / "users.db"
+    # Ensure data directory exists
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 
 def init_database():
@@ -454,7 +460,8 @@ def set_remember_token(user_id: int) -> Tuple[str, datetime.datetime]:
     """Set remember me token for user"""
     try:
         token = generate_token()
-        expiry = datetime.datetime.now() + datetime.timedelta(days=7)
+        # Adjusted to 30 minutes as requested
+        expiry = datetime.datetime.now() + datetime.timedelta(minutes=30)
         
         conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()

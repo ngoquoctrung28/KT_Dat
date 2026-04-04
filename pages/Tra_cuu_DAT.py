@@ -13,6 +13,29 @@ import time
 from io import BytesIO
 from PIL import Image
 from session_manager import force_logout
+import extra_streamlit_components as etc
+
+# Initialize Cookie Manager for Persistent Login
+if 'cookie_manager' not in st.session_state:
+    st.session_state.cookie_manager = etc.CookieManager()
+
+def check_persistent_login_user():
+    """Auto-login using cookies if session is empty"""
+    if st.session_state.get('user_id'):
+        return
+    
+    cookies = st.session_state.cookie_manager.get_all()
+    token = cookies.get('remember_token')
+    
+    if token:
+        from db_utils import check_remember_token
+        user = check_remember_token(token)
+        if user:
+            st.session_state.user_id = user['id']
+            st.session_state.username = user['username']
+            st.session_state.user_role = user['role']
+            register_user_device(user['id'], get_device_id())
+            st.rerun()
 
 # Standard imports are enough when running as a Streamlit page from root
 
@@ -37,10 +60,14 @@ except ImportError:
     print("Warning: User management modules not available")
 
 if not st.session_state.get('user_id'):
-    st.warning("⚠️ Vui lòng đăng nhập từ trang chủ trước khi tiếp tục.")
-    time.sleep(1.5)
-    st.switch_page("app.py")
-    st.stop()
+    # Try cookie recovery before switching to login
+    check_persistent_login_user()
+    
+    if not st.session_state.get('user_id'):
+        st.warning("⚠️ Vui lòng đăng nhập từ trang chủ trước khi tiếp tục.")
+        time.sleep(1.5)
+        st.switch_page("app.py")
+        st.stop()
 
 # Đồng bộ session từ app.py sang tra cứu
 st.session_state.dat_logged_in = True
@@ -920,7 +947,19 @@ def show_dat_lookup_page():
                             if isinstance(value, (int, float)):
                                 return float(value)
                             if value and str(value).strip():
-                                return float(str(value).replace(',', '').replace(' ', ''))
+                                # Extract numeric part from string like '867.852 km (Đủ)' or '23h45'
+                                val_str = str(value).split('(')[0].lower()
+                                
+                                # Handle time format like '23h45'
+                                if 'h' in val_str:
+                                    parts = val_str.split('h')
+                                    h = float(re.sub(r'[^\d\.]', '', parts[0])) if parts[0] else 0
+                                    m = float(re.sub(r'[^\d\.]', '', parts[1])) if len(parts) > 1 and parts[1] else 0
+                                    return h + (m / 60.0)
+                                    
+                                clean_str = re.sub(r'[^\d\.,]', '', val_str)
+                                clean_str = clean_str.replace(',', '.')
+                                return float(clean_str)
                             return default
                         except:
                             return default
@@ -930,14 +969,19 @@ def show_dat_lookup_page():
                     THRESHOLDS = get_training_requirements(course_name)
                     
                     # Tổng km
-                    km_val = parse_value(student.get('Tổng km', 0))
-                    km_display = student.get('Tổng km', '0')
-                    if km_val >= THRESHOLDS['km']:
-                        km_text = f"{km_display}"
+                    km_display = str(student.get('Tổng km', '0'))
+                    km_val = parse_value(km_display)
+                    
+                    if "(Đủ)" in km_display:
+                        km_color = '#166534' # Green
+                    elif "(Còn" in km_display:
+                        km_color = '#dc2626' # Red
+                    elif km_val >= THRESHOLDS['km']:
                         km_color = '#166534'
                     else:
-                        km_text = f"{km_display}"
                         km_color = '#dc2626'
+                    
+                    km_text = km_display
                     
                     with c4:
                         st.markdown(f"""
@@ -948,14 +992,19 @@ def show_dat_lookup_page():
                         """, unsafe_allow_html=True)
                     
                     # Tổng giờ
-                    gio_val = parse_value(student.get('Tổng giờ', 0))
-                    gio_display = student.get('Tổng giờ', '0')
-                    if gio_val >= THRESHOLDS['gio']:
-                        gio_text = f"{gio_display}"
+                    gio_display = str(student.get('Tổng giờ', '0'))
+                    gio_val = parse_value(gio_display)
+                    
+                    if "(Đủ)" in gio_display:
+                        gio_color = '#166534' # Green
+                    elif "(Còn" in gio_display:
+                        gio_color = '#dc2626' # Red
+                    elif gio_val >= THRESHOLDS['gio']:
                         gio_color = '#166534'
                     else:
-                        gio_text = f"{gio_display}"
                         gio_color = '#dc2626'
+                    
+                    gio_text = gio_display
                     
                     with c5:
                         st.markdown(f"""
@@ -966,14 +1015,19 @@ def show_dat_lookup_page():
                         """, unsafe_allow_html=True)
                     
                     # Giờ đêm
-                    dem_val = parse_value(student.get('Đêm', 0))
-                    dem_display = student.get('Đêm', '0')
-                    if dem_val >= THRESHOLDS['dem']:
-                        dem_text = f"{dem_display}"
+                    dem_display = str(student.get('Đêm', '0'))
+                    dem_val = parse_value(dem_display)
+                    
+                    if "(Đủ)" in dem_display:
+                        dem_color = '#166534' # Green
+                    elif "(Còn" in dem_display:
+                        dem_color = '#dc2626' # Red
+                    elif dem_val >= THRESHOLDS['dem']:
                         dem_color = '#166534'
                     else:
-                        dem_text = f"{dem_display}"
                         dem_color = '#dc2626'
+                        
+                    dem_text = dem_display
                     
                     with c6:
                         st.markdown(f"""
@@ -983,15 +1037,24 @@ def show_dat_lookup_page():
                             </div>
                         """, unsafe_allow_html=True)
                     
-                    # Giờ STĐ (giữ nguyên)
-                    std_value = student.get('STĐ', '0')
-                    std_color = '#166534' if std_value and str(std_value) not in ['0', ''] else '#dc2626'
-                    std_bg = '#dcfce7' if std_value and str(std_value) not in ['0', ''] else '#fee2e2'
+                    # Giờ STĐ
+                    std_display = str(student.get('STĐ', '0'))
+                    if "(Đủ)" in std_display:
+                        std_color = '#166534'
+                        std_bg = '#dcfce7'
+                    elif "(Còn" in std_display:
+                        std_color = '#dc2626'
+                        std_bg = '#fee2e2'
+                    else:
+                        std_val = parse_value(std_display)
+                        std_color = '#166534' if std_val > 0 else '#dc2626'
+                        std_bg = '#dcfce7' if std_val > 0 else '#fee2e2'
+                        
                     with c7:
                         st.markdown(f"""
                             <div style="background: {std_bg}; padding: 1rem; border-radius: 8px; text-align: center;">
                                 <div style="font-size: 1rem; color: {std_color}; margin-bottom: 0.25rem;">🚗 Giờ STĐ</div>
-                                <div style="font-size: 1.5rem; color: {std_color}; font-weight: 800;">{std_value if std_value else '0'}</div>
+                                <div style="font-size: 1.5rem; color: {std_color}; font-weight: 800;">{std_display if std_display else '0'}</div>
                             </div>
                         """, unsafe_allow_html=True)
                 

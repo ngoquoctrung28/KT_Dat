@@ -8,6 +8,12 @@ scraper = DatScraper()
 success, msg = scraper.login()
 if success:
     print("Login successful.")
+    # Fetch and print courses
+    courses = scraper.get_courses()
+    print(f"Courses fetched: {len(courses)}")
+    for cid, cname in courses.items():
+        print(f" ID: {cid} -> {cname}")
+    
     # Search for a sample student (the one from debug_html previously)
     results, msg = scraper.search_student("ALL", "212517000570")
     if results:

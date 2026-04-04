@@ -14,8 +14,9 @@ from db_utils import (
 )
 
 # Session timeout constants
-IDLE_TIMEOUT_MINUTES = 15      # Logout after 15 minutes of no activity
-ACTIVE_TIMEOUT_MINUTES = 45    # Extend to 45 minutes if user is active
+# Adjusted to 30 minutes as requested
+IDLE_TIMEOUT_MINUTES = 30      # 30 minutes
+ACTIVE_TIMEOUT_MINUTES = 30
 
 
 def get_device_id() -> str:
