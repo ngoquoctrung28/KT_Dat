@@ -458,108 +458,6 @@ def show_login_page():
     """, unsafe_allow_html=True)
 
 
-def show_dat_lookup_page():
-    """Hiển thị trang tra cứu DAT đầy đủ chức năng"""
-    # Header
-    st.markdown("""
-    <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%); 
-                padding: 1rem 1.5rem; border-radius: 12px; margin-bottom: 1.5rem;
-                box-shadow: 0 4px 6px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
-                border: 1px solid rgba(71, 85, 105, 0.5);">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-            <div>
-                <h1 style="color: #e2e8f0; margin: 0; font-size: 1.8rem; font-weight: 700; text-shadow: 1px 1px 3px rgba(0,0,0,0.5);">
-                    📋 Tra cứu DAT
-                </h1>
-                <p style="color: #94a3b8; margin: 0.3rem 0 0 0; font-size: 0.9rem;">
-                    Hệ thống tra cứu thông tin học viên DAT
-                </p>
-            </div>
-            <div style="text-align: right;">
-                <p style="color: #64748b; margin: 0; font-size: 0.8rem;">
-                    👤 {user}
-                </p>
-                <p style="color: #10b981; margin: 0.2rem 0 0 0; font-size: 0.75rem;">
-                    ✅ Đã đăng nhập
-                </p>
-            </div>
-        </div>
-    </div>
-    """.format(user=st.session_state.dat_current_user), unsafe_allow_html=True)
-
-    # Sidebar
-    with st.sidebar:
-        st.markdown("""
-        <div style="background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%); 
-                    padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem;
-                    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
-                    border: 1px solid rgba(59, 130, 246, 0.3);">
-            <h3 style="color: white; margin: 0; font-size: 1rem; font-weight: 700;">🌐 Kết nối DAT</h3>
-        </div>
-        """, unsafe_allow_html=True)
-
-        if st.button("🔗 Đăng nhập DAT Website", type="primary", use_container_width=True):
-            with st.spinner("Đang kết nối tới hệ thống DAT..."):
-                if st.session_state.dat_scraper is None:
-                    st.session_state.dat_scraper = DatScraper()
-                scraper = st.session_state.dat_scraper
-                success, msg = scraper.login()
-                if success:
-                    st.session_state.dat_logged_in = True
-                    st.session_state.dat_courses.update(scraper.get_courses())
-                    st.success("✅ Đã kết nối tới hệ thống DAT")
-                    st.rerun()
-                else:
-                    st.error(f"❌ Không thể kết nối: {msg}")
-
-        if st.session_state.dat_logged_in:
-            st.info("💡 Đã kết nối hệ thống DAT")
-
-            col1, col2 = st.columns(2)
-            with col1:
-                if st.button("🚀 Kiểm Nhanh", use_container_width=True, key="btn_fast"):
-                    if not st.session_state.dat_table:
-                        st.warning("Bảng DAT trống.")
-                    else:
-                        updated, skipped = run_full_dat_lookup(only_missing=True)
-                        if updated > 0:
-                            st.success(f"✅ Cập nhật {updated} học viên.")
-                        st.rerun()
-
-            with col2:
-                if st.button("🔄 Kiểm Tất cả", use_container_width=True, key="btn_all"):
-                    if not st.session_state.dat_table:
-                        st.warning("Bảng DAT trống.")
-                    else:
-                        updated, skipped = run_full_dat_lookup(only_missing=False)
-                        if updated > 0:
-                            st.success(f"✅ Cập nhật {updated} học viên.")
-                        st.rerun()
-
-        st.markdown("---")
-
-        if st.button("🚪 Đăng xuất", type="secondary", use_container_width=True):
-            st.session_state.dat_logged_in = False
-            st.session_state.dat_current_user = None
-            st.session_state.dat_scraper = None
-            st.rerun()
-
-        st.markdown("---")
-        st.markdown("<p style='color: #64748b; font-size: 0.8rem;'><a href='/' target='_self' style='color: #60a5fa;'>⬅️ Quay về Trang chủ</a></p>", unsafe_allow_html=True)
-
-    # Main content with tabs
-    if USER_MANAGEMENT_AVAILABLE:
-        tab1, tab2 = st.tabs(["📊 Bảng Thông tin", "👤 Quản lý tài khoản"])
-        
-        with tab1:
-            show_dat_main_content()
-        
-        with tab2:
-            show_account_management()
-    else:
-        show_dat_main_content()
-
-
 def show_dat_main_content():
     """Main DAT content - search and table"""
 
@@ -843,18 +741,63 @@ def show_dat_main_content():
         st.info("ℹ️ Chưa có ID phiên học. Hãy 'Lấy dữ liệu DAT' để trích xuất dữ liệu.")
 
 
+def show_dat_lookup_page():
+    """Hiển thị trang tra cứu DAT đầy đủ chức năng"""
+    # Header
+    st.markdown("""
+    <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%); 
+                padding: 1rem 1.5rem; border-radius: 12px; margin-bottom: 1.5rem;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+                border: 1px solid rgba(71, 85, 105, 0.5);">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1 style="color: #e2e8f0; margin: 0; font-size: 1.8rem; font-weight: 700; text-shadow: 1px 1px 3px rgba(0,0,0,0.5);">
+                    📋 Tra cứu DAT
+                </h1>
+                <p style="color: #94a3b8; margin: 0.3rem 0 0 0; font-size: 0.9rem;">
+                    Hệ thống tra cứu thông tin học viên DAT
+                </p>
+            </div>
+            <div style="text-align: right;">
+                <p style="color: #64748b; margin: 0; font-size: 0.8rem;">
+                    👤 {user}
+                </p>
+                <p style="color: #10b981; margin: 0.2rem 0 0 0; font-size: 0.75rem;">
+                    ✅ Đã đăng nhập
+                </p>
+            </div>
+        </div>
+    </div>
+    """.format(user=st.session_state.dat_current_user), unsafe_allow_html=True)
+
+    # Sidebar - chỉ để lại Đăng xuất và Quay về trang chủ
+    with st.sidebar:
+        if st.button("🚪 Đăng xuất", type="secondary", use_container_width=True):
+            st.session_state.dat_logged_in = False
+            st.session_state.dat_current_user = None
+            st.session_state.dat_scraper = None
+            st.rerun()
+
+        st.markdown("---")
+        st.markdown("<p style='color: #64748b; font-size: 0.8rem;'><a href='/' target='_self' style='color: #60a5fa;'>⬅️ Quay về Trang chủ</a></p>", unsafe_allow_html=True)
+
+    # Main content - chỉ hiển thị bảng thông tin
+    show_dat_main_content()
+
+
 # ==================== MAIN ====================
-st.set_page_config(
-    page_title="Tra cứu DAT",
-    page_icon="📋",
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
+if __name__ == "__main__":
+    st.set_page_config(
+        page_title="Tra cứu DAT",
+        page_icon="📋",
+        layout="wide",
+        initial_sidebar_state="expanded"
+    )
 
-apply_custom_styles()
-init_dat_session_state()
+    apply_custom_styles()
+    init_dat_session_state()
 
-if not st.session_state.dat_logged_in:
-    show_login_page()
-else:
-    show_dat_lookup_page()
+    if not st.session_state.dat_logged_in:
+        show_login_page()
+    else:
+        show_dat_lookup_page()

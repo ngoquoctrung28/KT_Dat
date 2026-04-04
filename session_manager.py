@@ -19,22 +19,19 @@ ACTIVE_TIMEOUT_MINUTES = 45    # Extend to 45 minutes if user is active
 
 
 def get_device_id() -> str:
-    """Generate unique device ID from IP, UserAgent, and machine info"""
-    # Get client IP and user agent from Streamlit
+    """Generate unique device ID from IP and UserAgent"""
     try:
-        # In production, you might get this from headers or other sources
-        # For now, we'll use a session-based approach
-        if 'client_ip' not in st.session_state:
-            # Generate a pseudo-device ID based on session
-            import uuid
-            st.session_state.client_ip = str(uuid.uuid4())[:8]
+        # Get headers if available (Streamlit 1.34+)
+        headers = getattr(st.context, "headers", {})
+        ip = headers.get("X-Forwarded-For", "127.0.0.1").split(',')[0]
+        ua = headers.get("User-Agent", "Streamlit")
         
-        if 'user_agent' not in st.session_state:
-            st.session_state.user_agent = "Streamlit"
+        if 'device_id_internal' not in st.session_state:
+            # Create a semi-permanent ID for this session
+            device_string = f"{ip}_{ua}"
+            st.session_state.device_id_internal = hashlib.sha256(device_string.encode()).hexdigest()[:16]
         
-        # Combine to create device hash
-        device_string = f"{st.session_state.client_ip}_{st.session_state.user_agent}"
-        return hashlib.sha256(device_string.encode()).hexdigest()[:16]
+        return st.session_state.device_id_internal
     except:
         return "unknown_device"
 
@@ -166,19 +163,30 @@ def force_logout():
 
 def session_monitor():
     """
-    Monitor session and auto-logout if expired
+    Monitor session and auto-logout if expired or device mismatch
     Call this at the beginning of each page
     """
     init_session_state()
     
     # Check if user is logged in
-    if st.session_state.user_id:
-        # Check session validity
+    if 'user_id' in st.session_state and st.session_state.user_id:
+        # 1. Check strict one-device rule
+        current_device_id = get_device_id()
+        allowed, conflict = handle_device_check(st.session_state.user_id, current_device_id)
+        
+        if not allowed:
+            # Another device logged in and took over
+            force_logout()
+            st.error("⚠️ Tài khoản của bạn đã được đăng nhập từ một thiết bị mới. Phiên này đã bị đóng.")
+            st.info("💡 Nếu bạn không thực hiện việc này, vui lòng đổi mật khẩu ngay lập tức.")
+            st.stop()
+            
+        # 2. Check session validity (timeout)
         if not check_session_valid():
             # Session expired
             force_logout()
             st.warning("⏱️ Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.")
             st.stop()
         
-        # Update last activity
+        # 3. Update last activity
         update_user_activity()

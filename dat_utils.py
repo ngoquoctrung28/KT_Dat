@@ -5,9 +5,10 @@ import json
 import pandas as pd
 import logging
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
+# Disable logging to avoid Streamlit I/O errors
+logging.disable(logging.CRITICAL)
 logger = logging.getLogger(__name__)
+logger.addHandler(logging.NullHandler())
 
 class DatScraper:
     BASE_URL = "http://dat.taydo.store:55"
@@ -72,6 +73,72 @@ class DatScraper:
             self.is_logged_in = False
             return False
         return True
+
+    def extract_course_list_from_html(self, html):
+        """Extract course list from HTML dropdown using .filter-option-inner-inner"""
+        courses = []
+        try:
+            soup = BeautifulSoup(html, "html.parser")
+            items = soup.select(".filter-option-inner-inner")
+            
+            for item in items:
+                text = item.get_text(strip=True)
+                if text and text not in courses and text != "Tất cả":
+                    courses.append(text)
+        except Exception as e:
+            logger.error(f"Error extracting courses: {e}")
+        return courses
+
+    def extract_course_list_selenium(self):
+        """Extract course list using Selenium for JS-rendered dropdown"""
+        from selenium import webdriver
+        from selenium.webdriver.common.by import By
+        from selenium.webdriver.chrome.options import Options
+        import time
+        
+        courses = []
+        driver = None
+        
+        try:
+            options = Options()
+            options.add_argument("--headless=new")
+            options.add_argument("--no-sandbox")
+            options.add_argument("--disable-dev-shm-usage")
+            options.add_argument("--disable-gpu")
+            options.add_argument("--window-size=1920,1080")
+            
+            driver = webdriver.Chrome(options=options)
+            driver.get(self.SEARCH_PAGE_URL)
+            
+            # Wait for page to load
+            time.sleep(3)
+            
+            # Click dropdown to load options
+            try:
+                dropdown = driver.find_element(By.CLASS_NAME, "bootstrap-select")
+                dropdown.click()
+                time.sleep(1)
+            except:
+                pass
+            
+            # Extract values from rendered dropdown
+            elements = driver.find_elements(
+                By.CSS_SELECTOR,
+                ".dropdown-menu.inner li span.text"
+            )
+            
+            for el in elements:
+                text = el.text.strip()
+                if text and text != "Tất cả":
+                    courses.append(text)
+                    
+        except Exception as e:
+            logger.error(f"Selenium error: {e}")
+        finally:
+            if driver:
+                driver.quit()
+                
+        return courses
 
     def get_courses(self):
         """Fetches the list of courses from the search page."""
@@ -175,7 +242,7 @@ class DatScraper:
         
         # DEBUG: Save raw HTML for inspection
         with open('debug_html.txt', 'w', encoding='utf-8') as f:
-            f.write(html[:10000])  # Save first 10KB
+            f.write(html)  # Save entire HTML
         logger.info(f"Saved raw HTML to debug_html.txt, length: {len(html)}")
 
         soup = BeautifulSoup(html, 'html.parser')
@@ -212,44 +279,57 @@ class DatScraper:
                 # ==========================================
                 # EXTRACT COURSE - Priority: cols[4] (cột 5)
                 # ==========================================
-                # Get course directly from column 5 (index 4)
                 khoa_text = ""
+                # 1. Try column 5 (index 4)
                 if len(cols) > 4:
-                    col4_text = cols[4].get_text().strip()
-                    if col4_text and col4_text != ".":
+                    col4_text = cols[4].get_text(strip=True)
+                    if col4_text and col4_text not in [".", "", "N/A"]:
                         khoa_text = col4_text
                         logger.info(f"Got course from cols[4]: {khoa_text[:30]}")
                 
-                # Fallback: Try span in col[2] with ktdat attribute
+                # 2. Try span.coppyKiemDat with ktdat attribute in col 2
                 if not khoa_text:
                     span_ktdat = cols[2].select_one('span.coppyKiemDat')
                     if span_ktdat and span_ktdat.get('ktdat'):
                         raw = span_ktdat.get('ktdat').strip()
-                        first_line = raw.split('\n')[0].split('+')[0].strip().rstrip('.')
-                        if first_line and first_line != '.':
-                            khoa_text = first_line
-                            logger.info(f"Got course from ktdat: {khoa_text[:30]}")
+                        # Often format: "B2-92005-231120. HẠNG B2 + ..."
+                        match = re.search(r'HẠNG\s+([^+\n\.]+)', raw, re.IGNORECASE)
+                        if match:
+                            khoa_text = f"HẠNG {match.group(1).strip()}"
+                        else:
+                            first_line = raw.split('\n')[0].split('+')[0].strip().rstrip('.')
+                            if first_line and first_line not in [".", ""]:
+                                khoa_text = first_line
+                        logger.info(f"Got course from ktdat: {khoa_text[:30]}")
                 
-                # Fallback: Find column with "HẠNG"
+                # 3. Fallback: Search all columns for keywords
                 if not khoa_text:
                     for c in cols:
-                        txt = c.get_text().strip()
-                        if "HẠNG" in txt or "NÂNG HẠNG" in txt:
+                        txt = c.get_text(strip=True)
+                        if "HẠNG" in txt.upper() or "KHOÁ" in txt.upper():
                             khoa_text = txt
-                            logger.info(f"Got course from HẠNG search: {khoa_text[:30]}")
+                            logger.info(f"Got course from keyword search: {khoa_text[:30]}")
                             break
                 
-                # Fallback: Use course_map if available
-                if not khoa_text and course_id_from_row and course_id_from_row in course_map:
-                    khoa_text = course_map[course_id_from_row]
-                    logger.info(f"Got course from map: {khoa_text[:30]}")
+                # 4. Fallback: Use course_map if we can identify the ID
+                if not khoa_text and course_map:
+                    # Search if any key in course_map is in the row HTML
+                    for cid, cname in course_map.items():
+                        if cid in str(row):
+                            khoa_text = cname
+                            logger.info(f"Got course from map matching: {khoa_text[:30]}")
+                            break
 
                 # Fallback 4: Use provided course_name parameter
                 if not khoa_text and course_name and "TẤT CẢ" not in course_name.upper() and course_name != "ALL":
                     khoa_text = course_name
 
                 # DEBUG: Log khoa_text extraction
-                logger.info(f"khoa_text final: '{khoa_text[:40] if khoa_text else 'None'}'")
+                student_name_debug = cols[5].get_text(strip=True) if len(cols) > 5 else "Unknown"
+                if not khoa_text:
+                    logger.warning(f"Failed to extract course for {student_name_debug} from HTML.")
+                else:
+                    logger.info(f"khoa_text final for {student_name_debug}: '{khoa_text[:40]}'")
 
                 phien_id = ""
                 btn_phien = cols[0].find('button', class_='LoadPhienSQL')

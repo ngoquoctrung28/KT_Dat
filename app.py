@@ -46,8 +46,167 @@ from ai_utils import (
 )
 from ui_components import show_header, show_stats_card, show_footer, paginate_dataframe
 from dat_utils import DatScraper
+from session_manager import (
+    get_device_id, session_monitor, force_logout, 
+    handle_device_check, register_user_device
+)
+from db_utils import (
+    authenticate_user, register_user, get_pending_users, 
+    get_all_users, update_user_role_status, get_notifications,
+    mark_notification_read
+)
 
 import concurrent.futures
+
+# --- AUTHENTICATION UI ---
+def show_auth_page():
+    apply_custom_styles()
+    
+    st.markdown("""
+    <div style="text-align: center; margin-bottom: 2rem;">
+        <h1 style="border-bottom: none; font-size: 2.5rem;">🚀 Hệ thống Quản lý DAT</h1>
+        <p style="color: #94a3b8; font-size: 1.1rem;">Nền tảng quản lý đào tạo lái xe chuyên nghiệp</p>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    auth_tab1, auth_tab2 = st.tabs(["🔐 Đăng nhập", "📝 Đăng ký tài khoản"])
+    
+    with auth_tab1:
+        with st.form("login_form"):
+            username = st.text_input("Tên đăng nhập")
+            password = st.text_input("Mật khẩu", type="password")
+            remember = st.checkbox("Ghi nhớ đăng nhập", value=True)
+            submit = st.form_submit_button("ĐĂNG NHẬP")
+            
+            if submit:
+                if not username or not password:
+                    st.error("Vui lòng nhập đầy đủ thông tin")
+                else:
+                    success, user, msg = authenticate_user(username, password)
+                    if success:
+                        device_id = get_device_id()
+                        allowed, conflict = handle_device_check(user['id'], device_id)
+                        
+                        if not allowed:
+                            st.warning(f"⚠️ Cảnh báo: Tài khoản đang được đăng nhập trên thiết bị khác ({conflict['existing_device']}).")
+                            if st.button("Đăng xuất thiết bị kia và đăng nhập tại đây"):
+                                register_user_device(user['id'], device_id)
+                                st.session_state.user_id = user['id']
+                                st.session_state.username = user['username']
+                                st.session_state.user_role = user['role']
+                                st.rerun()
+                        else:
+                            register_user_device(user['id'], device_id)
+                            st.session_state.user_id = user['id']
+                            st.session_state.username = user['username']
+                            st.session_state.user_role = user['role']
+                            st.success(msg)
+                            time.sleep(0.5)
+                            st.rerun()
+                    else:
+                        st.error(msg)
+                        
+    with auth_tab2:
+        st.info("💡 Tài khoản mới cần được Admin phê duyệt trước khi có thể sử dụng.")
+        with st.form("register_form"):
+            new_user = st.text_input("Tên đăng nhập (viết liền, không dấu)")
+            new_pass = st.text_input("Mật khẩu (*)", type="password")
+            confirm_pass = st.text_input("Xác nhận mật khẩu (*)", type="password")
+            full_name = st.text_input("Họ và tên (*)")
+            cccd = st.text_input("Số CCCD (*)")
+            phone = st.text_input("Số điện thoại (*)")
+            email = st.text_input("Email")
+            
+            reg_submit = st.form_submit_button("GỬI YÊU CẦU ĐĂNG KÝ")
+            
+            if reg_submit:
+                if not all([new_user, new_pass, full_name, cccd, phone]):
+                    st.error("Vui lòng điền các trường bắt buộc (*)")
+                elif new_pass != confirm_pass:
+                    st.error("Mật khẩu xác nhận không khớp")
+                else:
+                    reg_success, reg_msg = register_user(new_user, new_pass, full_name, phone, email, cccd)
+                    if reg_success:
+                        st.success(reg_msg)
+                    else:
+                        st.error(reg_msg)
+    
+    st.stop()
+
+# --- ADMIN USER MANAGEMENT UI ---
+def show_user_management():
+    st.header("👥 Quản lý Tài khoản & Phân quyền")
+    
+    mgt_tab1, mgt_tab2, mgt_tab3 = st.tabs(["✅ Đang hoạt động", "⏳ Chờ duyệt", "⚠️ Cảnh báo & Thông báo"])
+    
+    with mgt_tab1:
+        users = get_all_users()
+        if not users:
+            st.info("Chưa có người dùng nào hoạt động.")
+        else:
+            df_users = pd.DataFrame(users)
+            # Reorder and rename columns for display
+            df_display = df_users[['username', 'full_name', 'cccd', 'role', 'status', 'phone', 'last_activity']].copy()
+            df_display.columns = ['Username', 'Họ tên', 'CCCD', 'Quyền', 'Trạng thái', 'SĐT', 'Hoạt động cuối']
+            
+            st.dataframe(df_display, use_container_width=True)
+            
+            st.markdown("---")
+            col1, col2, col3 = st.columns(3)
+            with col1:
+                selected_user = st.selectbox("Chọn người dùng để thao tác", [u['username'] for u in users])
+            
+            user_data = next((u for u in users if u['username'] == selected_user), None)
+            if user_data:
+                with col2:
+                    new_role = st.selectbox("Thay đổi quyền", ["user", "admin"], index=0 if user_data['role']=='user' else 1)
+                    if st.button("Cập nhật Quyền"):
+                        if update_user_role_status(user_data['id'], role=new_role):
+                            st.success("Đã cập nhật quyền!")
+                            st.rerun()
+                with col3:
+                    new_status = st.selectbox("Trạng thái", ["active", "locked"], index=0 if user_data['status']=='active' else 1)
+                    if st.button("Cập nhật Trạng thái"):
+                        if update_user_role_status(user_data['id'], status=new_status):
+                            st.success("Đã cập nhật trạng thái!")
+                            st.rerun()
+
+    with mgt_tab2:
+        pending = get_pending_users()
+        if not pending:
+            st.info("Không có yêu cầu đăng ký nào đang chờ.")
+        else:
+            for p in pending:
+                with st.expander(f"👤 {p['full_name']} (@{p['username']}) - {p['created_at']}"):
+                    st.write(f"**CCCD:** {p['cccd']} | **SĐT:** {p['phone']} | **Email:** {p['email']}")
+                    p_col1, p_col2 = st.columns(2)
+                    if p_col1.button("DUYỆT", key=f"app_{p['id']}"):
+                        if update_user_role_status(p['id'], status='active'):
+                            st.success(f"Đã duyệt tài khoản {p['username']}")
+                            st.rerun()
+                    if p_col2.button("TỪ CHỐI", key=f"rej_{p['id']}"):
+                        # For simplicity, we just delete or lock the request
+                        if update_user_role_status(p['id'], status='locked'):
+                            st.error(f"Đã từ chối tài khoản {p['username']}")
+                            st.rerun()
+
+    with mgt_tab3:
+        notifs = get_notifications()
+        if not notifs:
+            st.info("Không có thông báo nào.")
+        else:
+            for n in notifs:
+                color = "🔴" if n['type'] == 'device_conflict' else "🔵"
+                icon = "🚨" if n['type'] == 'device_conflict' else "📩"
+                st.markdown(f"""
+                <div style="padding: 10px; border-radius: 5px; background: rgba(255,255,255,0.05); margin-bottom: 10px; border-left: 4px solid {'#ef4444' if n['type']=='device_conflict' else '#3b82f6'};">
+                    <span style="font-size: 1.2rem;">{icon}</span> {n['message']} <br/>
+                    <small style="color: #64748b;">{n['created_at']} | Khách: {n['username'] or 'N/A'}</small>
+                </div>
+                """, unsafe_allow_html=True)
+            if st.button("Xóa tất cả thông báo"):
+                # Logic to mark all as read or delete
+                pass
 
 def display_detailed_sessions_ui(df_session):
     if df_session.empty:
@@ -431,6 +590,21 @@ def sync_sheet1_to_sheet2():
 setup_page_config()
 apply_custom_styles()
 init_session_state()
+
+# --- LOGIN GATE ---
+if not st.session_state.get('user_id'):
+    show_auth_page()
+
+# --- ROLE-BASED ACCESS CONTROL ---
+user_role = st.session_state.get('user_role', 'user')
+
+if user_role == 'user':
+    st.info("👋 Chào mừng bạn! Đang chuyển hướng đến trang Tra cứu DAT...")
+    time.sleep(1)
+    st.switch_page("pages/Tra_cuu_DAT.py")
+    st.stop()
+
+# --- ADMIN FLOW ---
 show_header()
 with st.sidebar:
     st.markdown("""
@@ -438,6 +612,14 @@ with st.sidebar:
         <h3 style="color: white; margin: 0; font-size: 1rem; font-weight: 700; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">📁 Quản lý File</h3>
     </div>
     """, unsafe_allow_html=True)
+    
+    # Nút Đăng xuất
+    if st.button("🚪 ĐĂNG XUẤT", use_container_width=True, type="secondary"):
+        from session_manager import force_logout
+        force_logout()
+        st.rerun()
+    
+    st.markdown("---")
     
     # --- PHẦN KHÔI PHỤC: QUẢN LÝ FILE XLS ---
     uploaded_files = st.file_uploader(
@@ -613,63 +795,17 @@ with st.sidebar:
             if sync_enabled:
                 check_and_auto_sync()
 
-    # Liên kết đến trang Tra cứu DAT - PORT RIÊNG BIỆT
+    # Trang Tra cứu DAT hiện đã tích hợp thành một Trang trong ứng dụng
     st.markdown("---")
-    st.markdown("""
-    <div style="background: linear-gradient(135deg, #059669 0%, #10b981 100%); 
-                padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 0.75rem;
-                box-shadow: 0 2px 4px rgba(0,0,0,0.4);
-                border: 1px solid rgba(16, 185, 129, 0.3);">
-        <h3 style="color: white; margin: 0; font-size: 1rem; font-weight: 700;">📋 Tra cứu DAT</h3>
-    </div>
-    """, unsafe_allow_html=True)
-    
-    st.markdown("<p style='font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.5rem;'>Trang tra cứu DAT chạy riêng biệt với đăng nhập bảo mật</p>", unsafe_allow_html=True)
-    
-    st.markdown("""
-    <style>
-    .dat-link-box {
-        display: block;
-        padding: 0.75rem 1rem;
-        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-        border-radius: 8px;
-        color: #ffffff !important;
-        text-decoration: none;
-        font-size: 0.9rem;
-        font-weight: 600;
-        text-align: center;
-        margin-bottom: 0.5rem;
-        transition: all 0.2s ease;
-        border: 1px solid rgba(16, 185, 129, 0.5);
-    }
-    .dat-link-box:hover {
-        background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
-        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
-    }
-    .dat-link-secondary {
-        display: block;
-        padding: 0.5rem 0.75rem;
-        background: rgba(16, 185, 129, 0.1);
-        border: 1px solid rgba(16, 185, 129, 0.3);
-        border-radius: 6px;
-        color: #34d399 !important;
-        text-decoration: none;
-        font-size: 0.8rem;
-        text-align: center;
-    }
-    </style>
-    <a href="http://localhost:8502" target="_blank" class="dat-link-box">
-        🔐 Mở Tra cứu DAT
-    </a>
-    <div style="text-align: center; margin-top: 0.5rem; color: #64748b; font-size: 0.75rem;">
-        ➡️ http://localhost:8502
-    </div>
-    """, unsafe_allow_html=True)
-    
-    st.markdown("<p style='color: #64748b; font-size: 0.75rem; margin-top: 0.75rem; border-top: 1px solid rgba(71, 85, 105, 0.5); padding-top: 0.5rem;'><b>Tài khoản mặc định:</b><br/>admin / admin123<br/>dat_user / dat2024<br/>tra_cuu / dat123</p>", unsafe_allow_html=True)
+    if st.button("📋 MỞ TRANG TRA CỨU", use_container_width=True):
+        st.switch_page("pages/Tra_cuu_DAT.py")
 
 # Main content
-tab0, tab1, tab2 = st.tabs(["Bảng Thông tin", "Tổng hợp", "Báo cáo"])
+tab0, tab1, tab2, tab_mgt = st.tabs(["Bảng Thông tin", "Tổng hợp", "Báo cáo", "👤 Quản lý Tài khoản"])
+
+# Tab Quản lý Tài khoản (Chỉ dành cho Admin)
+with tab_mgt:
+    show_user_management()
 
 # Tab 0: Bảng Thông tin
 with tab0:

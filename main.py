@@ -1,74 +1,69 @@
+﻿# -*- coding: utf-8 -*-
 """
-Main Entry Point - Unified Streamlit Application
-Merges Admin (app.py) and User (app_dat.py) interfaces
-Role-based access control with unified login
+MAIN.PY - Unified Streamlit Application
+File này chứa code từ app.py và app_dat.py
+Phân quyền: admin -> run_admin_app(), user -> run_user_app()
 """
+
+# Force UTF-8 for stdout/stderr
+import sys
+import io
+try:
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
+    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8")
+except:
+    pass
 
 import streamlit as st
 import pandas as pd
 import os
-import sys
-import hashlib
-import datetime
-import time
-import json
 from io import BytesIO
-from pathlib import Path
+from datetime import datetime
+import json
+import time
+import hashlib
+import uuid
+import base64
+from PIL import Image
+from bs4 import BeautifulSoup
 
-# Setup page config FIRST (before any other Streamlit calls)
-st.set_page_config(
-    page_title="Quản lý Học viên & Tra cứu DAT",
-    page_icon="🎓",
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
-
-# Import database utilities
-try:
-    from db_utils import (
-        init_database, create_user, authenticate_user, approve_user, reject_user,
-        get_pending_users, get_active_users, update_user, delete_user, disable_user,
-        get_notifications, mark_notification_read, send_notification,
-        check_device, register_device, set_remember_token, check_remember_token,
-        clear_remember_token, update_last_activity, hash_password
-    )
-    DB_AVAILABLE = True
-except ImportError as e:
-    DB_AVAILABLE = False
-    st.error(f"Database module not available: {e}")
-
-# Import existing app modules
+# ============================================
+# IMPORTS FROM APP.PY MODULES
+# ============================================
 from styles import apply_custom_styles
-from config_utils import init_session_state, setup_page_config
+from config_utils import init_session_state as init_config_session, setup_page_config
 from data_manager import (
     save_student_table, save_dat_table, save_lt_table, save_cabin_table,
     save_dat_table_1, save_dat_table_2, save_lt_table_2, save_cabin_table_2,
     load_dat_table, load_lt_table, load_cabin_table,
     load_dat_table_1, load_dat_table_2, load_lt_table_2, load_cabin_table_2,
-    load_from_data_xlsx, save_combined_excel, cleanup_duplicates_in_data_xlsx,
-    delete_saved_file, save_file_to_disk, load_excel_file, combine_dataframes,
+    load_from_data_xlsx,
+    save_combined_excel, cleanup_duplicates_in_data_xlsx, delete_saved_file,
+    save_file_to_disk, load_excel_file, combine_dataframes,
     check_and_auto_sync, save_dat_excel_file, load_dat_excel_info,
     get_saved_dat_excel_path, save_combined_df, save_exported_data,
     load_student_table, load_latest_combined_df,
-    UPLOADED_FILES_DIR, BACKUP_DIR,
+    UPLOADED_FILES_DIR, BACKUP_DIR, 
     STUDENT_TABLE_FILE, DAT_TABLE_FILE, LT_TABLE_FILE, CABIN_TABLE_FILE,
     DAT_TABLE_2_FILE, LT_TABLE_2_FILE, CABIN_TABLE_2_FILE
 )
 from excel_processor import (
-    check_trang_thai_dat, normalize_cccd, compare_cccd, normalize_date,
+    check_trang_thai_dat, 
+    normalize_cccd, compare_cccd, normalize_date, 
     map_khoa_from_dat_to_sheet1, match_dat_record, is_valid_excel_file,
-    export_to_excel, export_to_csv, normalize_file_name, export_combined_report_excel
+    export_to_excel, export_to_csv, normalize_file_name,
+    export_combined_report_excel
 )
 from ai_utils import (
     get_openai_client, normalize_name, normalize_name_with_ai,
-    fuzzy_match_names_with_ai, optimize_sync_with_ai, is_dat_row_matched_with_sheet1,
-    fetch_dat_for_student_bg, capitalize_words, check_duplicate_student,
-    check_khoa_exists, find_student_info_by_file, map_column_names, get_value_from_row,
-    deduplicate_dat_table, deduplicate_student_table
+    fuzzy_match_names_with_ai, optimize_sync_with_ai,
+    is_dat_row_matched_with_sheet1, fetch_dat_for_student_bg,
+    capitalize_words, check_duplicate_student, check_khoa_exists,
+    find_student_info_by_file, map_column_names, get_value_from_row,
+    deduplicate_dat_table, deduplicate_student_table, find_all_student_info_by_file
 )
 from ui_components import show_header, show_stats_card, show_footer, paginate_dataframe
 from dat_utils import DatScraper
-
 import concurrent.futures
 import plotly.express as px
 import plotly.graph_objects as go
@@ -77,301 +72,728 @@ import re
 from functools import lru_cache
 
 # ============================================
-# FIXED ADMIN CREDENTIALS
+# BASE64 IMAGE EXTRACTOR FROM HTML
 # ============================================
-ADMIN_USERNAME = "admin92005"
-ADMIN_PASSWORD = "@92005@"
+
+def extract_base64_from_html(html):
+    """Extract base64 image data from HTML <img> tag"""
+    if not html:
+        return None
+    
+    try:
+        soup = BeautifulSoup(str(html), "html.parser")
+        img = soup.find("img")
+        if img and img.get("src"):
+            src = img.get("src")
+            if "base64" in src:
+                return src
+    except Exception:
+        return None
+    
+    return None
+
+def find_image_in_row(row):
+    """Search entire row for base64 image data"""
+    for col_name, col_value in row.items():
+        if isinstance(col_value, str) and "data:image" in col_value:
+            return col_value
+        base64_img = extract_base64_from_html(col_value)
+        if base64_img:
+            return base64_img
+    return None
+
+def decode_base64_image(base64_string):
+    """Decode base64 image string to PIL Image object"""
+    if not base64_string or not isinstance(base64_string, str):
+        return None
+    
+    try:
+        if "," in base64_string:
+            base64_string = base64_string.split(",")[1]
+        img_bytes = base64.b64decode(base64_string)
+        return Image.open(BytesIO(img_bytes))
+    except Exception:
+        return None
 
 # ============================================
-# SESSION MANAGEMENT
+# CSS FONT Arial
 # ============================================
-def init_main_session_state():
-    """Initialize main app session state"""
+st.markdown("""
+<style>
+html, body, [class*="css"] {
+    font-family: Arial, sans-serif;
+}
+</style>
+""", unsafe_allow_html=True)
+
+# ============================================
+# SESSION STATE & AUTHENTICATION
+# ============================================
+
+def init_session_state():
+    """Khởi tạo session state chung"""
     if 'authenticated' not in st.session_state:
         st.session_state.authenticated = False
-    if 'user' not in st.session_state:
-        st.session_state.user = None
     if 'role' not in st.session_state:
         st.session_state.role = None
-    if 'user_id' not in st.session_state:
-        st.session_state.user_id = None
-    if 'device_id' not in st.session_state:
-        st.session_state.device_id = None
-    if 'last_activity' not in st.session_state:
-        st.session_state.last_activity = datetime.datetime.now()
-    if 'remember_me' not in st.session_state:
-        st.session_state.remember_me = False
+    if 'user' not in st.session_state:
+        st.session_state.user = None
     if 'login_time' not in st.session_state:
         st.session_state.login_time = None
+    if 'last_activity' not in st.session_state:
+        st.session_state.last_activity = None
+    # Admin session state
+    if 'dataframes' not in st.session_state:
+        st.session_state.dataframes = {}
+    if 'combined_df' not in st.session_state:
+        st.session_state.combined_df = None
+    if 'student_table' not in st.session_state:
+        st.session_state.student_table = []
+    if 'dat_table' not in st.session_state:
+        st.session_state.dat_table = []
+    if 'lt_table' not in st.session_state:
+        st.session_state.lt_table = []
+    if 'cabin_table' not in st.session_state:
+        st.session_state.cabin_table = []
+    if 'report_dat_1' not in st.session_state:
+        st.session_state.report_dat_1 = []
+    if 'report_lt_1' not in st.session_state:
+        st.session_state.report_lt_1 = []
+    if 'report_cabin_1' not in st.session_state:
+        st.session_state.report_cabin_1 = []
+    if 'dat_table_2' not in st.session_state:
+        st.session_state.dat_table_2 = []
+    if 'lt_table_2' not in st.session_state:
+        st.session_state.lt_table_2 = []
+    if 'cabin_table_2' not in st.session_state:
+        st.session_state.cabin_table_2 = []
+    if 'final_exam_names' not in st.session_state:
+        st.session_state.final_exam_names = ""
+    if 'sync_config' not in st.session_state:
+        st.session_state.sync_config = {
+            'sync_enabled': False,
+            'remote_url': '',
+            'local_url': '',
+            'auto_sync_interval': 600,
+            'last_sync': None,
+            'last_auto_sync_time': None,
+            'auto_sync_sheet1_to_sheet2': True  # Mặc định bật auto sync
+        }
+    # Ensure auto_sync_sheet1_to_sheet2 exists even if sync_config was created before
+    if 'auto_sync_sheet1_to_sheet2' not in st.session_state.sync_config:
+        st.session_state.sync_config['auto_sync_sheet1_to_sheet2'] = True
     
-    # Initialize app-specific session states
-    init_session_state()
+    # Store previous student table state for detecting changes
+    if 'prev_student_table_count' not in st.session_state:
+        st.session_state.prev_student_table_count = len(st.session_state.get('student_table', []))
 
-def get_device_id():
-    """Generate unique device ID"""
-    import hashlib
-    # Get client info from headers if available
-    try:
-        if 'client_ip' not in st.session_state:
-            # Generate pseudo-device ID
-            import uuid
-            st.session_state.client_ip = str(uuid.uuid4())[:8]
-        
-        if 'user_agent' not in st.session_state:
-            st.session_state.user_agent = "Streamlit"
-        
-        device_string = f"{st.session_state.client_ip}_{st.session_state.user_agent}"
-        return hashlib.sha256(device_string.encode()).hexdigest()[:16]
-    except:
-        return "unknown_device"
-
-def check_session_timeout():
-    """Check if session has timed out"""
-    if not st.session_state.authenticated:
-        return True
-    
-    now = datetime.datetime.now()
-    last_activity = st.session_state.last_activity
-    elapsed_minutes = (now - last_activity).total_seconds() / 60
-    
-    # If user is active (has clicked/interacted), extend to 45-60 minutes
-    # If idle (just viewing), timeout after 15 minutes
-    if elapsed_minutes > 15:
-        return False
-    
-    return True
-
-def update_activity():
-    """Update last activity timestamp"""
-    st.session_state.last_activity = datetime.datetime.now()
-    if st.session_state.user_id and DB_AVAILABLE:
-        update_last_activity(st.session_state.user_id)
+def check_login(username, password):
+    """Kiểm tra đăng nhập và trả về role"""
+    if username == "admin92005" and password == "@92005@":
+        return "admin"
+    return "user"
 
 def logout():
-    """Logout user"""
-    if st.session_state.user_id and st.session_state.remember_me and DB_AVAILABLE:
-        clear_remember_token(st.session_state.user_id)
-    
+    """Đăng xuất"""
     st.session_state.authenticated = False
-    st.session_state.user = None
     st.session_state.role = None
-    st.session_state.user_id = None
-    st.session_state.device_id = None
-    st.session_state.remember_me = False
+    st.session_state.user = None
     st.session_state.login_time = None
-
-# ============================================
-# AUTHENTICATION
-# ============================================
-def authenticate(username: str, password: str) -> tuple[bool, str, dict]:
-    """
-    Authenticate user - check admin first, then database
-    Returns: (success, role, user_data)
-    """
-    # Check fixed admin credentials first
-    if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
-        return True, "admin", {
-            "id": 0,
-            "username": ADMIN_USERNAME,
-            "full_name": "Administrator",
-            "role": "admin",
-            "status": "active"
-        }
-    
-    # Check database for regular users
-    if DB_AVAILABLE:
-        success, user = authenticate_user(username, password)
-        if success and user:
-            # Check device
-            device_id = get_device_id()
-            allowed, conflict = check_device(user['id'], device_id)
-            
-            if not allowed:
-                # Send notification to admin about device conflict
-                send_notification(
-                    'device_conflict',
-                    f"Phát hiện đăng nhập từ thiết bị khác: {username}",
-                    user['id']
-                )
-                return False, "device_conflict", user
-            
-            return True, user['role'], user
-    
-    return False, "", None
+    st.session_state.last_activity = None
 
 def show_login_page():
-    """Display unified login page"""
+    """Hiển thị trang đăng nhập"""
+    if 'login_form_counter' not in st.session_state:
+        st.session_state.login_form_counter = 0
+    form_key = f"login_form_{st.session_state.login_form_counter}"
+    
     st.markdown("""
-    <style>
-    .login-container {
-        max-width: 400px;
-        margin: 2rem auto;
-        padding: 2rem;
-        background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
-        border-radius: 16px;
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
-        border: 1px solid rgba(71, 85, 105, 0.5);
-    }
-    .login-icon {
-        font-size: 3rem;
-        text-align: center;
-        margin-bottom: 0.5rem;
-    }
-    .login-title {
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: #e2e8f0;
-        text-align: center;
-        margin-bottom: 0.5rem;
-    }
-    .login-subtitle {
-        font-size: 0.9rem;
-        color: #94a3b8;
-        text-align: center;
-        margin-bottom: 1.5rem;
-    }
-    </style>
-    <div class="login-container">
-        <div class="login-icon">🎓</div>
-        <div class="login-title">Quản lý Học viên & Tra cứu DAT</div>
-        <div class="login-subtitle">Đăng nhập để tiếp tục</div>
+    <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+                padding: 2rem; border-radius: 16px; margin: 2rem auto; max-width: 400px;">
+        <div style="text-align: center; margin-bottom: 1.5rem;">
+            <div style="font-size: 3rem; margin-bottom: 0.5rem;">🔐</div>
+            <h2 style="color: #e2e8f0; margin: 0;">Đăng nhập hệ thống</h2>
+        </div>
     </div>
     """, unsafe_allow_html=True)
     
     col1, col2, col3 = st.columns([1, 2, 1])
-    
     with col2:
-        # Check for remember me cookie first
-        if DB_AVAILABLE and not st.session_state.authenticated:
-            # This would check cookies in a real deployment
-            pass
-        
-        # Create tabs for Login and Register
-        tab_login, tab_register = st.tabs(["🔓 Đăng nhập", "📝 Đăng ký"])
-        
-        with tab_login:
-            with st.form("login_form"):
-                username = st.text_input("👤 Tài khoản", placeholder="Nhập tài khoản")
-                password = st.text_input("🔑 Mật khẩu", type="password", placeholder="Nhập mật khẩu")
-                remember_me = st.checkbox("📝 Ghi nhớ đăng nhập", value=False)
-                
-                submitted = st.form_submit_button("🔓 ĐĂNG NHẬP", use_container_width=True, type="primary")
-                
-                if submitted:
-                    if not username or not password:
-                        st.error("❌ Vui lòng nhập đầy đủ thông tin!")
-                    else:
-                        success, role, user_data = authenticate(username, password)
-                        
-                        if success:
-                            # Register device
-                            device_id = get_device_id()
-                            if DB_AVAILABLE and user_data['id'] != 0:  # Not fixed admin
-                                register_device(user_data['id'], device_id)
-                                if remember_me:
-                                    set_remember_token(user_data['id'])
-                            
-                            # Set session state
-                            st.session_state.authenticated = True
-                            st.session_state.user = username
-                            st.session_state.role = role
-                            st.session_state.user_id = user_data['id']
-                            st.session_state.device_id = device_id
-                            st.session_state.remember_me = remember_me
-                            st.session_state.last_activity = datetime.datetime.now()
-                            st.session_state.login_time = datetime.datetime.now()
-                            
-                            st.success("✅ Đăng nhập thành công!")
-                            time.sleep(0.5)
-                            st.rerun()
-                        elif role == "device_conflict":
-                            st.error("❌ Tài khoản đang đăng nhập trên thiết bị khác!")
-                            st.info("🔔 Thông báo đã được gửi đến Admin.")
-                        else:
-                            st.error("❌ Tài khoản hoặc mật khẩu không đúng!")
-                            st.info("💡 Tài khoản đang chờ phê duyệt sẽ không thể đăng nhập.")
-        
-        with tab_register:
-            st.markdown("""
-            <div style="text-align: center; margin-bottom: 1rem;">
-                <div style="font-size: 2rem; margin-bottom: 0.5rem;">📝</div>
-                <div style="font-size: 1.1rem; font-weight: 600; color: #e2e8f0;">Đăng ký tài khoản mới</div>
-                <div style="font-size: 0.85rem; color: #94a3b8;">Tài khoản sẽ chờ Admin phê duyệt</div>
-            </div>
-            """, unsafe_allow_html=True)
+        with st.form(form_key):
+            username = st.text_input("👤 Tài khoản", placeholder="Nhập tài khoản")
+            password = st.text_input("🔑 Mật khẩu", type="password", placeholder="Nhập mật khẩu")
+            submitted = st.form_submit_button("🔓 Đăng nhập", use_container_width=True, type="primary")
             
-            if DB_AVAILABLE:
-                with st.form("register_form"):
-                    reg_username = st.text_input("👤 Tên đăng nhập *", placeholder="Nhập username")
-                    reg_password = st.text_input("🔑 Mật khẩu *", type="password", placeholder="Ít nhất 6 ký tự")
-                    reg_password_confirm = st.text_input("🔑 Xác nhận mật khẩu *", type="password")
-                    reg_fullname = st.text_input("👤 Họ và tên *", placeholder="Nhập họ tên đầy đủ")
-                    reg_phone = st.text_input("📱 Số điện thoại", placeholder="Nhập số điện thoại")
-                    reg_email = st.text_input("📧 Email", placeholder="Nhập email")
-                    
-                    submitted_reg = st.form_submit_button("📝 ĐĂNG KÝ", use_container_width=True, type="primary")
-                    
-                    if submitted_reg:
-                        # Validate
-                        if not all([reg_username, reg_password, reg_fullname]):
-                            st.error("❌ Vui lòng điền đầy đủ thông tin bắt buộc!")
-                        elif reg_password != reg_password_confirm:
-                            st.error("❌ Mật khẩu không khớp!")
-                        elif len(reg_password) < 6:
-                            st.error("❌ Mật khẩu phải có ít nhất 6 ký tự!")
-                        else:
-                            success, message = create_user(
-                                username=reg_username,
-                                password=reg_password,
-                                full_name=reg_fullname,
-                                phone=reg_phone,
-                                email=reg_email,
-                                role='user',
-                                status='pending'
-                            )
-                            
-                            if success:
-                                st.success("✅ Đăng ký thành công!")
-                                st.info("⏳ Tài khoản đang chờ Admin phê duyệt.")
-                                st.info("🔔 Bạn sẽ nhận được thông báo khi tài khoản được kích hoạt.")
-                            else:
-                                st.error(f"❌ {message}")
-            else:
-                st.warning("⚠️ Hệ thống đăng ký tạm thời không khả dụng.")
+            if submitted:
+                role = check_login(username, password)
+                if role:
+                    st.session_state.authenticated = True
+                    st.session_state.role = role
+                    st.session_state.user = username
+                    st.session_state.login_time = datetime.now()
+                    st.session_state.last_activity = datetime.now()
+                    st.session_state.login_form_counter += 1
+                    st.success("✅ Đăng nhập thành công!")
+                else:
+                    st.error("❌ Tài khoản hoặc mật khẩu không đúng!")
 
 # ============================================
-# ADMIN INTERFACE (from app.py)
+# SYNC FUNCTIONS (from app.py)
 # ============================================
-def show_admin_interface():
-    """Display admin interface - all features from app.py"""
-    # Initialize session state
-    init_session_state()
+
+def run_full_dat_lookup(only_missing=False):
+    """Tra cứu DAT cho toàn bộ học viên trong bảng DAT sử dụng đa luồng (ThreadPoolExecutor)"""
+    if not st.session_state.dat_table:
+        return 0, 0
+        
+    total_students = len(st.session_state.dat_table)
+    progress_bar = st.progress(0)
+    status_text = st.empty()
+    log_container = st.expander("🕒 Nhật ký tra cứu thời gian thực", expanded=True)
     
-    # Sidebar for admin
+    updated_count = 0
+    skipped_count = 0
+    failed_details = []
+    log_messages = []
+    
+    # Chuẩn bị scraper trước (đăng nhập và lấy session) ở luồng chính
+    if 'dat_scraper' not in st.session_state:
+        st.session_state.dat_scraper = DatScraper()
+    scraper = st.session_state.dat_scraper
+    
+    if not getattr(scraper, 'is_logged_in', False) and not st.session_state.get('dat_logged_in', False):
+        success, msg = scraper.login()
+        if success:
+            st.session_state.dat_logged_in = True
+        else:
+            st.warning(f"Lỗi đăng nhập DAT trước khi tra cứu: {msg}")
+            return 0, 0
+            
+    # Lấy luôn danh sách khóa học ở thread chính để cache
+    if not scraper.courses:
+         scraper.get_courses()
+    
+    # Chọn ra các học viên cần tra cứu
+    tasks = []
+    for i, row in enumerate(st.session_state.dat_table):
+        if not isinstance(row, dict): continue
+        
+        cccd = str(row.get('CCCD', '')).strip()
+        name = str(row.get('Họ và tên', '')).strip()
+        
+        if only_missing:
+            km = str(row.get('Tổng km', '')).strip()
+            gio = str(row.get('Tổng giờ', '')).strip()
+            if (km and km != '0' and km != '0.0') or (gio and gio != '0' and gio != '0.0'):
+                skipped_count += 1
+                continue
+                
+        if cccd or name:
+            tasks.append({
+                'index': i,
+                'row': row,
+                'cccd': cccd,
+                'name': name,
+                'birth_date': str(row.get('Ngày sinh', '')).strip(),
+                'khoa_short': str(row.get('Khóa', '')).strip()
+            })
+            
+    # Xử lý theo đa luồng
+    processed_count = skipped_count
+    
+    def fetch_task(task_data):
+        """Hàm thực thi cho mỗi thread."""
+        display_name = task_data['name'] if task_data['name'] else task_data['cccd']
+        fetched_data, err = fetch_dat_for_student_bg(
+            task_data['cccd'], 
+            task_data['name'], 
+            task_data['khoa_short'], 
+            task_data['birth_date'],
+            scraper=scraper
+        )
+        return task_data, display_name, fetched_data, err
+
+    progress_bar.progress(processed_count / total_students if total_students > 0 else 0)
+    
+    if tasks:
+        MAX_WORKERS = 5
+        with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
+            future_to_task = {executor.submit(fetch_task, t): t for t in tasks}
+            
+            for future in concurrent.futures.as_completed(future_to_task):
+                task_data, display_name, fetched_data, err = future.result()
+                processed_count += 1
+                row = task_data['row']
+                
+                status_text.text(f"Đang kiểm DAT: {display_name} ({processed_count}/{total_students})")
+                
+                if fetched_data:
+                    row['Họ và tên'] = fetched_data.get('Họ và tên', task_data['name'])
+                    row['CCCD'] = fetched_data.get('CCCD', task_data['cccd'])
+                    row['Ngày sinh'] = fetched_data.get('Ngày sinh', task_data['birth_date'])
+                    row['Mã học viên'] = fetched_data.get('Mã học viên', '')
+                    row['Tổng km'] = fetched_data.get('Tổng km', '0')
+                    row['Tổng giờ'] = fetched_data.get('Tổng giờ', '0')
+                    row['Đêm'] = fetched_data.get('Đêm', '0')
+                    if fetched_data.get('Mã khoá'):
+                        row['Mã khoá'] = fetched_data['Mã khoá']
+                    if fetched_data.get('Khóa') and fetched_data.get('Khóa') != '.':
+                        row['Khóa'] = fetched_data['Khóa']
+                    
+                    khoa = str(row.get('Khóa', '')).strip()
+                    row['Trạng thái'] = check_trang_thai_dat(
+                        khoa, row['Tổng km'], row['Tổng giờ'], row['Đêm']
+                    )
+                    updated_count += 1
+                    log_messages.append(f"✅ {display_name}: Thành công")
+                else:
+                    failed_details.append({'name': display_name, 'cccd': task_data['cccd'], 'error': err})
+                    log_messages.append(f"❌ {display_name}: {err}")
+                    
+                log_container.text("\n".join(log_messages[-10:]))
+                progress_bar.progress(processed_count / total_students)
+                
+    status_text.empty()
+    progress_bar.empty()
+    
+    if updated_count > 0:
+        save_dat_table()
+        if 'dat_table_editor' in st.session_state:
+            del st.session_state['dat_table_editor']
+            
+    if failed_details:
+        with st.expander(f"⚠️ Chi tiết {len(failed_details)} học viên không cập nhật được", expanded=only_missing == False):
+            st.write("Nguyên nhân thất bại:")
+            for item in failed_details[:50]:
+                st.write(f"- **{item['name']}** ({item['cccd']}): {item['error']}")
+            if len(failed_details) > 50:
+                st.write(f"... và {len(failed_details) - 50} học viên khác.")
+            st.info("💡 Mẹo: Nếu báo 'Không tìm thấy', hãy kiểm tra CCCD hoặc Tên có đúng với trên website không.")
+            
+    return updated_count, skipped_count
+
+
+def safe_print(*args, **kwargs):
+    """Safe print that handles closed stdout"""
+    try:
+        print(*args, **kwargs)
+    except (ValueError, IOError):
+        # stdout is closed, skip printing
+        pass
+
+
+def sync_sheet1_to_sheet2():
+    """
+    Đồng bộ dữ liệu từ Sheet 1 sang Sheet 2 (DAT).
+    Logic:
+    - Sheet1 là nguồn chính (source of truth)
+    - Sync theo khóa: CCCD (ưu tiên) hoặc Mã học viên
+    - Giữ nguyên các cột DAT đã scrape (Tổng km, Tổng giờ, Đêm, Trạng thái)
+    - Chỉ update khi Sheet1 có giá trị mới
+    - Không xóa dữ liệu cũ trong Sheet2 nếu không trùng khóa
+    """
+    
+    safe_print("=" * 60)
+    safe_print("SYNC START: Sheet1 -> Sheet2")
+    safe_print("=" * 60)
+    
+    # Debug: In ra dữ liệu đầu vào
+    safe_print(f"DEBUG: student_table type = {type(st.session_state.student_table)}")
+    safe_print(f"DEBUG: dat_table type = {type(st.session_state.dat_table)}")
+    
+    # Kiểm tra có dữ liệu trong Sheet 1 không
+    if not st.session_state.student_table or len(st.session_state.student_table) == 0:
+        safe_print("SYNC SKIP: Không có dữ liệu trong Sheet 1")
+        st.warning("⚠️ Chưa có dữ liệu trong Sheet 1 (Thông tin học viên). Vui lòng thêm học viên trước khi đồng bộ!")
+        return
+    
+    # Debug: In ra sample data từ Sheet1
+    s1_sample = st.session_state.student_table[0] if st.session_state.student_table else {}
+    safe_print(f"DEBUG: Sheet1 sample record = {s1_sample}")
+    safe_print(f"DEBUG: Sheet1 columns = {list(s1_sample.keys()) if isinstance(s1_sample, dict) else 'N/A'}")
+    
+    st.info(f"📊 Đang đồng bộ {len(st.session_state.student_table)} học viên từ Sheet 1 sang Sheet 2...")
+    
+    # Khởi tạo dat_deleted_keys nếu chưa có
+    if 'dat_deleted_keys' not in st.session_state:
+        st.session_state.dat_deleted_keys = set()
+    
+    # Tạo lookup từ Sheet 2 (DAT) hiện tại - dùng CCCD làm khóa chính
+    dat_cccd_map = {}  # Map CCCD -> row
+    dat_mahv_map = {}  # Map Mã học viên -> row (backup key)
+    
+    safe_print(f"DEBUG: Building DAT lookup from {len(st.session_state.dat_table)} records...")
+    
+    for idx, row in enumerate(st.session_state.dat_table):
+        if not isinstance(row, dict):
+            safe_print(f"DEBUG: Row {idx} is not dict, skipping. Type={type(row)}")
+            continue
+        
+        # Debug first few rows
+        if idx < 3:
+            safe_print(f"DEBUG: DAT row {idx} = {row}")
+            safe_print(f"DEBUG: DAT row {idx} CCCD raw = '{row.get('CCCD', '')}'")
+        
+        cccd = normalize_cccd(row.get('CCCD', ''))
+        mahv = str(row.get('Mã học viên', '')).strip()
+        
+        if idx < 3:
+            safe_print(f"DEBUG: DAT row {idx} CCCD normalized = '{cccd}'")
+        
+        if cccd:
+            dat_cccd_map[cccd] = {'index': idx, 'row': row}
+        elif mahv:  # Chỉ dùng Mã HV nếu không có CCCD
+            dat_mahv_map[mahv] = {'index': idx, 'row': row}
+    
+    safe_print(f"DEBUG: Sheet1 has {len(st.session_state.student_table)} students")
+    safe_print(f"DEBUG: Sheet2 (DAT) has {len(st.session_state.dat_table)} records")
+    safe_print(f"DEBUG: DAT lookup by CCCD: {len(dat_cccd_map)} records")
+    safe_print(f"DEBUG: DAT lookup by Mã HV: {len(dat_mahv_map)} records")
+    safe_print(f"DEBUG: DAT CCCD keys = {list(dat_cccd_map.keys())[:5]}...")  # First 5 keys
+    
+    new_count = 0
+    update_count = 0
+    skip_count = 0
+    
+    # Xử lý từng học viên trong Sheet 1
+    for s1_idx, s1_row in enumerate(st.session_state.student_table):
+        if not isinstance(s1_row, dict):
+            safe_print(f"DEBUG: Sheet1 row {s1_idx} is not dict, type={type(s1_row)}")
+            continue
+        
+        # Debug first few rows from Sheet1
+        if s1_idx < 3:
+            safe_print(f"DEBUG: Sheet1 row {s1_idx} = {s1_row}")
+            safe_print(f"DEBUG: Sheet1 row {s1_idx} CCCD raw = '{s1_row.get('CCCD', '')}'")
+            
+        # Lấy thông tin từ Sheet 1
+        cccd_raw = s1_row.get('CCCD', '')
+        cccd = normalize_cccd(cccd_raw)
+        name = normalize_name(s1_row.get('Họ và tên', ''))
+        khoa = str(s1_row.get('Khoá', '')).strip()
+        ngaysinh = s1_row.get('Ngày sinh', '')
+        
+        if s1_idx < 3:
+            safe_print(f"DEBUG: Sheet1 row {s1_idx} CCCD normalized = '{cccd}'")
+        
+        # Bỏ qua nếu không có đủ thông tin để định danh
+        if not cccd and not name:
+            skip_count += 1
+            safe_print(f"DEBUG: Row {s1_idx} skipped - no CCCD and no name")
+            continue
+        
+        # Tìm trong Sheet 2 theo CCCD (ưu tiên)
+        existing = None
+        match_key = None
+        
+        if cccd:
+            if cccd in dat_cccd_map:
+                existing = dat_cccd_map[cccd]
+                match_key = cccd
+                safe_print(f"DEBUG: Found existing by CCCD '{cccd}' for row {s1_idx}")
+            else:
+                safe_print(f"DEBUG: CCCD '{cccd}' NOT found in dat_cccd_map for row {s1_idx}")
+        
+        if existing:
+            # UPDATE: Học viên đã có trong DAT -> cập nhật thông tin cơ bản
+            dat_row = existing['row']
+            
+            # Chỉ cập nhật nếu Sheet1 có giá trị mới
+            updated = False
+            
+            if name and name != normalize_name(dat_row.get('Họ và tên', '')):
+                old_name = dat_row.get('Họ và tên', '')
+                dat_row['Họ và tên'] = s1_row.get('Họ và tên', '')
+                updated = True
+                safe_print(f"UPDATE: {match_key} - Tên: '{old_name}' -> '{name}'")
+            
+            if khoa and khoa != str(dat_row.get('Khóa', '')).strip():
+                old_khoa = dat_row.get('Khóa', '')
+                dat_row['Khóa'] = khoa
+                updated = True
+                safe_print(f"UPDATE: {match_key} - Khóa: '{old_khoa}' -> '{khoa}'")
+            
+            if ngaysinh and ngaysinh != str(dat_row.get('Ngày sinh', '')).strip():
+                dat_row['Ngày sinh'] = ngaysinh
+                updated = True
+                safe_print(f"UPDATE: {match_key} - Ngày sinh updated")
+            
+            # Không cập nhật các cột DAT đã scrape (Tổng km, Tổng giờ, Đêm, Trạng thái)
+            # Giữ nguyên giá trị cũ
+            
+            if updated:
+                update_count += 1
+                safe_print(f"UPDATE DONE: {match_key} updated successfully")
+        else:
+            # NEW: Học viên chưa có trong DAT -> thêm mới
+            # Kiểm tra key xóa thủ công
+            key = f"{name}_{khoa}"
+            if key in st.session_state.dat_deleted_keys:
+                safe_print(f"SKIP: {key} - Đã bị xóa thủ công trước đó")
+                continue
+            
+            # Tạo row mới với dữ liệu từ Sheet1
+            new_row = {
+                'STT': len(st.session_state.dat_table) + 1,
+                'Họ và tên': s1_row.get('Họ và tên', ''),
+                'Mã học viên': '',  # Sẽ cập nhật khi scrape DAT
+                'CCCD': cccd_raw if cccd_raw else '',  # Giữ nguyên CCCD gốc
+                'Ngày sinh': ngaysinh,
+                'Mã khoá': '',  # Sẽ cập nhật khi scrape DAT
+                'Khóa': khoa,
+                'Tổng km': '',  # Giữ trống, sẽ scrape sau
+                'Tổng giờ': '',
+                'Đêm': '',
+                'Trạng thái': 'Không đạt'  # Default status
+            }
+            
+            st.session_state.dat_table.append(new_row)
+            new_count += 1
+            safe_print(f"NEW: Row {s1_idx} - Thêm học viên mới '{name}' (CCCD: {cccd})")
+    
+    # Sắp xếp lại STT cho tất cả rows
+    for i, row in enumerate(st.session_state.dat_table):
+        if isinstance(row, dict):
+            row['STT'] = i + 1
+    
+    # Lưu dữ liệu
+    if new_count > 0 or update_count > 0:
+        save_dat_table()
+        safe_print(f"SYNC SAVE: Đã lưu {len(st.session_state.dat_table)} records vào DAT table")
+    
+    # In kết quả
+    safe_print("=" * 60)
+    safe_print(f"SYNC RESULT:")
+    safe_print(f"  - NEW: {new_count} học viên mới")
+    safe_print(f"  - UPDATE: {update_count} học viên cập nhật")
+    safe_print(f"  - SKIP: {skip_count} bị bỏ qua")
+    safe_print(f"  - TOTAL DAT: {len(st.session_state.dat_table)} records")
+    safe_print("=" * 60)
+    
+    # Thông báo kết quả
+    if new_count > 0 or update_count > 0:
+        st.success(f"✅ Đồng bộ hoàn tất! Thêm {new_count} mới, cập nhật {update_count}.")
+        
+        # Auto chạy DAT lookup cho học viên mới nếu có
+        if new_count > 0:
+            st.info("🔄 Bắt đầu kiểm tra DAT tự động cho học viên mới...")
+            updated_dat, skipped_dat = run_full_dat_lookup(only_missing=True)
+            if updated_dat > 0:
+                st.success(f"✅ Đã cập nhật DAT cho {updated_dat} học viên từ website.")
+        
+        st.rerun()
+    else:
+        st.info("ℹ️ Không có thay đổi nào. Tất cả học viên đã đồng bộ.")
+
+
+def sync_sheet1_to_sheet2_silent():
+    """
+    Phiên bản silent của sync - không hiển thị UI, chỉ log ra console.
+    Dùng cho auto sync.
+    """
+    safe_print("=" * 60)
+    safe_print("SYNC SILENT START: Sheet1 -> Sheet2")
+    safe_print("=" * 60)
+    
+    if not st.session_state.student_table or len(st.session_state.student_table) == 0:
+        safe_print("SYNC SILENT SKIP: Không có dữ liệu Sheet 1")
+        return
+    
+    if 'dat_deleted_keys' not in st.session_state:
+        st.session_state.dat_deleted_keys = set()
+    
+    # Tạo lookup từ Sheet 2
+    dat_cccd_map = {}
+    for idx, row in enumerate(st.session_state.dat_table):
+        if isinstance(row, dict):
+            cccd = normalize_cccd(row.get('CCCD', ''))
+            if cccd:
+                dat_cccd_map[cccd] = {'index': idx, 'row': row}
+    
+    new_count = 0
+    update_count = 0
+    
+    for s1_row in st.session_state.student_table:
+        if not isinstance(s1_row, dict):
+            continue
+            
+        cccd = normalize_cccd(s1_row.get('CCCD', ''))
+        name = normalize_name(s1_row.get('Họ và tên', ''))
+        khoa = str(s1_row.get('Khoá', '')).strip()
+        ngaysinh = s1_row.get('Ngày sinh', '')
+        
+        if not cccd and not name:
+            continue
+        
+        if cccd and cccd in dat_cccd_map:
+            # Update existing
+            dat_row = dat_cccd_map[cccd]['row']
+            updated = False
+            
+            if name and name != normalize_name(dat_row.get('Họ và tên', '')):
+                dat_row['Họ và tên'] = s1_row.get('Họ và tên', '')
+                updated = True
+            if khoa and khoa != str(dat_row.get('Khóa', '')).strip():
+                dat_row['Khóa'] = khoa
+                updated = True
+            if ngaysinh and ngaysinh != str(dat_row.get('Ngày sinh', '')).strip():
+                dat_row['Ngày sinh'] = ngaysinh
+                updated = True
+            
+            if updated:
+                update_count += 1
+                safe_print(f"SILENT UPDATE: {cccd} - {name}")
+        else:
+            # Add new
+            key = f"{name}_{khoa}"
+            if key in st.session_state.dat_deleted_keys:
+                continue
+                
+            new_row = {
+                'STT': len(st.session_state.dat_table) + 1,
+                'Họ và tên': s1_row.get('Họ và tên', ''),
+                'Mã học viên': '',
+                'CCCD': cccd,
+                'Ngày sinh': ngaysinh,
+                'Mã khoá': '',
+                'Khóa': khoa,
+                'Tổng km': '',
+                'Tổng giờ': '',
+                'Đêm': '',
+                'Trạng thái': 'Không đạt'
+            }
+            st.session_state.dat_table.append(new_row)
+            new_count += 1
+            safe_print(f"SILENT NEW: {name} ({cccd})")
+    
+    # Resequence STT
+    for i, row in enumerate(st.session_state.dat_table):
+        if isinstance(row, dict):
+            row['STT'] = i + 1
+    
+    if new_count > 0 or update_count > 0:
+        save_dat_table()
+    
+    safe_print("=" * 60)
+    safe_print(f"SYNC SILENT RESULT: NEW={new_count}, UPDATE={update_count}")
+    safe_print("=" * 60)
+
+
+def sync_sheet1_to_sheet2_force():
+    """
+    Force sync - đồng bộ tất cả học viên từ Sheet1 sang Sheet2 mà không kiểm tra existing.
+    Dùng để debug khi sync thường không hoạt động.
+    """
+    import pandas as pd
+    
+    safe_print("=" * 60)
+    safe_print("FORCE SYNC START")
+    safe_print("=" * 60)
+    
+    if not st.session_state.student_table or len(st.session_state.student_table) == 0:
+        st.error("❌ Không có dữ liệu trong Sheet 1")
+        return
+    
+    st.warning("⚡ Force Sync: Đang xóa DAT cũ và tạo lại từ Sheet 1...")
+    
+    # Lưu lại các cột DAT quan trọng (nếu có)
+    old_dat_data = {}
+    for row in st.session_state.dat_table:
+        if isinstance(row, dict):
+            cccd = normalize_cccd(row.get('CCCD', ''))
+            if cccd:
+                old_dat_data[cccd] = {
+                    'Tổng km': row.get('Tổng km', ''),
+                    'Tổng giờ': row.get('Tổng giờ', ''),
+                    'Đêm': row.get('Đêm', ''),
+                    'Trạng thái': row.get('Trạng thái', 'Không đạt'),
+                    'Mã học viên': row.get('Mã học viên', ''),
+                    'Mã khoá': row.get('Mã khoá', '')
+                }
+    
+    # Tạo DAT table mới từ Sheet1
+    new_dat_table = []
+    
+    for idx, s1_row in enumerate(st.session_state.student_table):
+        if not isinstance(s1_row, dict):
+            continue
+        
+        cccd_raw = s1_row.get('CCCD', '')
+        cccd = normalize_cccd(cccd_raw)
+        name = s1_row.get('Họ và tên', '')
+        khoa = str(s1_row.get('Khoá', '')).strip()
+        ngaysinh = s1_row.get('Ngày sinh', '')
+        
+        # Tạo row mới
+        new_row = {
+            'STT': idx + 1,
+            'Họ và tên': name,
+            'Mã học viên': '',
+            'CCCD': cccd_raw if cccd_raw else '',
+            'Ngày sinh': ngaysinh,
+            'Mã khoá': khoa,  # Dùng Khóa từ Sheet1 làm Mã khoá
+            'Khóa': khoa,
+            'Tổng km': '',
+            'Tổng giờ': '',
+            'Đêm': '',
+            'Trạng thái': 'Không đạt'
+        }
+        
+        # Giữ lại dữ liệu DAT cũ nếu có
+        if cccd and cccd in old_dat_data:
+            old_data = old_dat_data[cccd]
+            new_row['Tổng km'] = old_data.get('Tổng km', '')
+            new_row['Tổng giờ'] = old_data.get('Tổng giờ', '')
+            new_row['Đêm'] = old_data.get('Đêm', '')
+            new_row['Trạng thái'] = old_data.get('Trạng thái', 'Không đạt')
+            new_row['Mã học viên'] = old_data.get('Mã học viên', '')
+            safe_print(f"Giữ lại DAT data cho CCCD {cccd}")
+        
+        new_dat_table.append(new_row)
+        safe_print(f"FORCE SYNC: Thêm row {idx + 1} - {name} ({cccd})")
+    
+    # Cập nhật session state
+    st.session_state.dat_table = new_dat_table
+    save_dat_table()
+    
+    safe_print(f"FORCE SYNC: Đã tạo {len(new_dat_table)} records")
+    safe_print("=" * 60)
+    
+    st.success(f"✅ Force sync hoàn tất! Đã tạo {len(new_dat_table)} dòng trong DAT.")
+    st.rerun()
+
+
+# ============================================
+# RUN ADMIN APP - Full UI
+# ============================================
+
+def run_admin_app():
+    """Admin app - Full functionality with sync buttons"""
+    
+    # Load data from backup on startup
+    if len(st.session_state.student_table) == 0:
+        saved = load_student_table()
+        if saved:
+            st.session_state.student_table = saved
+    if len(st.session_state.dat_table) == 0:
+        saved_dat = load_dat_table()
+        if saved_dat:
+            st.session_state.dat_table = saved_dat
+    
+    # AUTO SYNC: Chạy ngầm khi có thay đổi dữ liệu
+    # Không hiển thị UI, chỉ chạy logic đồng bộ tự động
+    
+    # FULL ADMIN UI FROM APP.PY
+    setup_page_config()
+    apply_custom_styles()
+    init_config_session()
+    show_header()
+    
+    # SIDEBAR
     with st.sidebar:
-        st.markdown(f"""
-        <div style="background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%); 
-                    padding: 0.5rem 0.75rem; border-radius: 8px; margin-bottom: 1rem;
-                    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
-                    border: 1px solid rgba(239, 68, 68, 0.3);">
-            <h3 style="color: white; margin: 0; font-size: 1rem; font-weight: 700;">🔴 Admin: {st.session_state.user}</h3>
-        </div>
-        """, unsafe_allow_html=True)
-        
-        # Logout button
-        if st.button("🚪 Đăng xuất", type="secondary", use_container_width=True):
-            logout()
-            st.rerun()
-        
-        st.markdown("---")
-        
-        # File management section
         st.markdown("""
-        <div style="background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%); 
-                    padding: 0.5rem 0.75rem; border-radius: 8px; margin-bottom: 0.75rem;
-                    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
-                    border: 1px solid rgba(59, 130, 246, 0.3);">
-            <h3 style="color: white; margin: 0; font-size: 1rem; font-weight: 700;">📁 Quản lý File</h3>
+        <div style="background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%); padding: 0.5rem 0.75rem; border-radius: 8px; margin-bottom: 0.75rem; box-shadow: 0 2px 4px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1); border: 1px solid rgba(59, 130, 246, 0.3);">
+            <h3 style="color: white; margin: 0; font-size: 1rem; font-weight: 700; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">📁 Quản lý File</h3>
         </div>
         """, unsafe_allow_html=True)
         
@@ -395,17 +817,17 @@ def show_admin_interface():
                                 if sheets:
                                     st.session_state.dataframes[uploaded_file.name] = sheets
                                     st.session_state.combined_df = combine_dataframes(
-                                        st.session_state.dataframes,
+                                        st.session_state.dataframes, 
                                         existing_df=st.session_state.combined_df
                                     )
                                     if st.session_state.combined_df is not None:
                                         save_combined_df(st.session_state.combined_df)
                                     check_and_auto_sync()
-                                    st.success(f"✅ Đã tải: {uploaded_file.name}")
+                                    st.success(f"✅ Đã tải và đồng bộ: {uploaded_file.name}")
                                     st.rerun()
                         except Exception as e:
                             st.error(f"Lỗi khi tải file {uploaded_file.name}: {e}")
-        
+
         # Show uploaded files
         if st.session_state.dataframes:
             with st.expander("📋 Danh sách file đã tải", expanded=True):
@@ -414,13 +836,11 @@ def show_admin_interface():
                     with col_f1:
                         st.caption(f"📎 {fn}")
                     with col_f2:
-                        if st.button("🗑️", key=f"del_{fn}"):
+                        if st.button("🗑️", key=f"del_{fn}", help=f"Xóa file {fn}"):
                             if delete_saved_file(fn):
                                 del st.session_state.dataframes[fn]
                                 if st.session_state.dataframes:
-                                    st.session_state.combined_df = combine_dataframes(
-                                        st.session_state.dataframes, existing_df=None
-                                    )
+                                    st.session_state.combined_df = combine_dataframes(st.session_state.dataframes, existing_df=None)
                                     if st.session_state.combined_df is not None:
                                         save_combined_df(st.session_state.combined_df)
                                 else:
@@ -430,483 +850,249 @@ def show_admin_interface():
         
         st.markdown("---")
         
-        # Configuration
-        with st.expander("⚙️ Cấu hình & Đồng bộ", expanded=False):
-            st.markdown("### 🔑 OpenAI API Key")
-            api_key_input = st.text_input(
-                "Nhập OpenAI API Key",
-                value=st.session_state.get("openai_api_key", ""),
-                type="password",
-                key="openai_api_key_input"
-            )
-            if api_key_input:
-                st.session_state["openai_api_key"] = api_key_input
+        # Đồng bộ ngầm - hiển thị trạng thái
+        with st.expander("📊 Trạng thái đồng bộ", expanded=True):
+            s1_count = len(st.session_state.student_table)
+            s2_count = len(st.session_state.dat_table)
+            st.caption(f"👥 Sheet 1: {s1_count} học viên")
+            st.caption(f"📋 Sheet 2: {s2_count} học viên")
             
-            st.markdown("---")
-            st.markdown("### 🔄 Đồng bộ Dữ liệu")
-            sync_enabled = st.checkbox(
-                "Bật đồng bộ tự động",
-                value=st.session_state.sync_config['sync_enabled']
-            )
-            st.session_state.sync_config['sync_enabled'] = sync_enabled
-            
-            if sync_enabled:
-                st.info("🔄 Đồng bộ tự động: Mỗi 10 phút")
-        
-        # Notifications for admin
-        if DB_AVAILABLE:
-            st.markdown("---")
-            notifications = get_notifications(unread_only=True)
-            if notifications:
-                with st.expander(f"🔔 Thông báo ({len(notifications)})", expanded=True):
-                    for notif in notifications:
-                        col1, col2 = st.columns([4, 1])
-                        with col1:
-                            st.info(f"**{notif['type']}**: {notif['message']}")
-                        with col2:
-                            if st.button("✓", key=f"read_{notif['id']}"):
-                                mark_notification_read(notif['id'])
-                                st.rerun()
-    
-    # Main content tabs
-    tab0, tab1, tab2, tab3 = st.tabs(["👥 Bảng Thông tin", "📊 Tổng hợp", "📈 Báo cáo", "👤 Quản lý tài khoản"])
-    
-    # Tab 0: Student Info
-    with tab0:
-        show_admin_student_tab()
-    
-    # Tab 1: Combined Data
-    with tab1:
-        show_admin_combined_tab()
-    
-    # Tab 2: Reports
-    with tab2:
-        show_admin_report_tab()
-    
-    # Tab 3: Account Management
-    with tab3:
-        show_admin_account_management()
-
-def show_admin_student_tab():
-    """Admin Student Information Tab"""
-    st.markdown("""
-    <div style="background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #2563eb 100%); 
-                padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem;
-                box-shadow: 0 4px 6px rgba(0,0,0,0.4);
-                border: 1px solid rgba(59, 130, 246, 0.3);">
-        <h2 style="color: white; margin: 0; font-size: 1.5rem; font-weight: 700;">👥 Thông tin Học viên</h2>
-    </div>
-    """, unsafe_allow_html=True)
-    
-    # Load data if empty
-    if len(st.session_state.student_table) == 0:
-        saved_table = load_student_table()
-        if saved_table and len(saved_table) > 0:
-            st.session_state.student_table = saved_table
-        else:
-            st.session_state.student_table = [{
-                'STT': 1, 'Họ và tên': '', 'Khoá': '', 'Ngày sinh': '',
-                'CCCD': '', 'Địa chỉ': '', 'Thầy': ''
-            }]
-    
-    # Show data editor
-    st.info("💡 Nhấn đúp vào ô để chỉnh sửa. Thêm dòng mới ở dưới cùng.")
-    
-    edited_df = st.data_editor(
-        pd.DataFrame(st.session_state.student_table),
-        num_rows="dynamic",
-        use_container_width=True,
-        height=500,
-        key="student_editor"
-    )
-    
-    # Save changes
-    if st.button("💾 Lưu thay đổi", type="primary"):
-        st.session_state.student_table = edited_df.to_dict('records')
-        save_student_table()
-        st.success("✅ Đã lưu!")
-
-def show_admin_combined_tab():
-    """Admin Combined Data Tab"""
-    st.markdown("""
-    <div style="background: linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%); 
-                padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem;
-                box-shadow: 0 4px 6px rgba(0,0,0,0.4);
-                border: 1px solid rgba(16, 185, 129, 0.3);">
-        <h2 style="color: white; margin: 0; font-size: 1.5rem; font-weight: 700;">📊 Tổng hợp Dữ liệu</h2>
-    </div>
-    """, unsafe_allow_html=True)
-    
-    if st.session_state.combined_df is not None:
-        st.success(f"✅ Tổng hợp từ {len(st.session_state.dataframes)} file")
-        st.dataframe(st.session_state.combined_df, use_container_width=True, height=500)
-        
-        # Export buttons
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button("📥 Xuất Excel", use_container_width=True):
-                output = BytesIO()
-                st.session_state.combined_df.to_excel(output, index=False, engine='openpyxl')
-                output.seek(0)
-                st.download_button(
-                    label="📥 Tải xuống Excel",
-                    data=output,
-                    file_name=f"Tong_hop_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
-                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                )
-    else:
-        st.info("ℹ️ Chưa có dữ liệu. Vui lòng tải lên file Excel ở sidebar.")
-
-def show_admin_report_tab():
-    """Admin Reports Tab"""
-    st.markdown("""
-    <div style="background: linear-gradient(135deg, #7c3aed 0%, #8b5cf6 50%, #a78bfa 100%); 
-                padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem;
-                box-shadow: 0 4px 6px rgba(0,0,0,0.4);
-                border: 1px solid rgba(139, 92, 246, 0.3);">
-        <h2 style="color: white; margin: 0; font-size: 1.5rem; font-weight: 700;">📈 Báo cáo</h2>
-    </div>
-    """, unsafe_allow_html=True)
-    
-    st.info("📊 Báo cáo thống kê sẽ được hiển thị ở đây")
-    
-    if st.session_state.combined_df is not None:
-        # Basic statistics
-        col1, col2, col3 = st.columns(3)
-        with col1:
-            st.metric("Tổng số học viên", len(st.session_state.combined_df))
-        with col2:
-            st.metric("Số file đã tải", len(st.session_state.dataframes))
-        with col3:
-            st.metric("Cột dữ liệu", len(st.session_state.combined_df.columns))
-
-def show_admin_account_management():
-    """Admin Account Management Tab"""
-    st.markdown("""
-    <div style="background: linear-gradient(135deg, #dc2626 0%, #ef4444 50%, #f87171 100%); 
-                padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem;
-                box-shadow: 0 4px 6px rgba(0,0,0,0.4);
-                border: 1px solid rgba(239, 68, 68, 0.3);">
-        <h2 style="color: white; margin: 0; font-size: 1.5rem; font-weight: 700;">👤 Quản lý tài khoản</h2>
-    </div>
-    """, unsafe_allow_html=True)
-    
-    if not DB_AVAILABLE:
-        st.error("❌ Database không khả dụng!")
-        return
-    
-    # Sub-tabs for account management
-    tab_active, tab_pending, tab_create = st.tabs(["✅ Tài khoản đang hoạt động", "⏳ Tài khoản chờ phê duyệt", "➕ Tạo tài khoản"])
-    
-    with tab_active:
-        show_active_accounts()
-    
-    with tab_pending:
-        show_pending_accounts()
-    
-    with tab_create:
-        show_create_account()
-
-def show_active_accounts():
-    """Show active user accounts"""
-    st.markdown("#### ✅ Tài khoản đang hoạt động")
-    
-    users = get_active_users()
-    if users:
-        for user in users:
-            with st.container():
-                col1, col2, col3, col4, col5 = st.columns([2, 2, 1.5, 2, 2])
-                
-                with col1:
-                    st.write(f"**{user['username']}**")
-                with col2:
-                    st.write(user['full_name'])
-                with col3:
-                    st.write(f"🔰 {user['role']}")
-                with col4:
-                    device_short = user['device_id'][:8] + "..." if user['device_id'] else "Chưa có"
-                    st.write(f"📱 {device_short}")
-                with col5:
-                    btn_col1, btn_col2, btn_col3 = st.columns(3)
-                    with btn_col1:
-                        if st.button("✏️", key=f"edit_{user['id']}"):
-                            st.session_state.editing_user = user['id']
-                    with btn_col2:
-                        if st.button("🗑️", key=f"delete_{user['id']}"):
-                            if delete_user(user['id']):
-                                st.success("Đã xóa!")
-                                st.rerun()
-                    with btn_col3:
-                        if st.button("🔒", key=f"disable_{user['id']}"):
-                            if disable_user(user['id']):
-                                st.success("Đã khóa!")
-                                st.rerun()
-                
-                st.markdown("---")
-    else:
-        st.info("Chưa có tài khoản nào đang hoạt động.")
-
-def show_pending_accounts():
-    """Show pending user accounts"""
-    st.markdown("#### ⏳ Tài khoản chờ phê duyệt")
-    
-    users = get_pending_users()
-    if users:
-        for user in users:
-            with st.container():
-                col1, col2, col3, col4, col5 = st.columns([2, 2, 2, 1.5, 1.5])
-                
-                with col1:
-                    st.write(f"**{user['username']}**")
-                with col2:
-                    st.write(user['full_name'])
-                with col3:
-                    st.write(user['email'] or "Không có email")
-                with col4:
-                    created = user['created_at'][:10] if user['created_at'] else 'N/A'
-                    st.write(f"📅 {created}")
-                with col5:
-                    btn_col1, btn_col2 = st.columns(2)
-                    with btn_col1:
-                        if st.button("✅", key=f"approve_{user['id']}"):
-                            if approve_user(user['id']):
-                                st.success("Đã chấp nhận!")
-                                st.rerun()
-                    with btn_col2:
-                        if st.button("❌", key=f"reject_{user['id']}"):
-                            if reject_user(user['id']):
-                                st.success("Đã từ chối!")
-                                st.rerun()
-                
-                st.markdown("---")
-    else:
-        st.info("Không có tài khoản nào đang chờ phê duyệt.")
-
-def show_create_account():
-    """Show create account form"""
-    st.markdown("#### ➕ Tạo tài khoản trực tiếp")
-    
-    with st.form("create_account_form"):
-        new_username = st.text_input("👤 Tên đăng nhập *", placeholder="Nhập username")
-        new_password = st.text_input("🔑 Mật khẩu *", type="password", placeholder="Ít nhất 6 ký tự")
-        new_fullname = st.text_input("👤 Họ và tên *", placeholder="Nhập họ tên đầy đủ")
-        new_phone = st.text_input("📱 Số điện thoại", placeholder="Nhập số điện thoại")
-        new_role = st.selectbox("🔰 Quyền", ["user", "admin"], index=0)
-        
-        submitted = st.form_submit_button("➕ Tạo tài khoản", type="primary")
-        
-        if submitted:
-            if not all([new_username, new_password, new_fullname]):
-                st.error("❌ Vui lòng điền đầy đủ thông tin bắt buộc!")
-            elif len(new_password) < 6:
-                st.error("❌ Mật khẩu phải có ít nhất 6 ký tự!")
+            if s1_count > 0 and s2_count == 0:
+                st.warning("⚠️ Chưa đồng bộ - Sheet 2 đang trống")
+            elif s1_count != s2_count:
+                st.info(f"ℹ️ Đang đồng bộ... ({s2_count}/{s1_count})")
             else:
-                success, message = create_user(
-                    username=new_username,
-                    password=new_password,
-                    full_name=new_fullname,
-                    phone=new_phone,
-                    role=new_role,
-                    status='active'
-                )
-                
-                if success:
-                    st.success(f"✅ {message}")
-                    time.sleep(1)
-                    st.rerun()
-                else:
-                    st.error(f"❌ {message}")
-
-# ============================================
-# USER INTERFACE (from app_dat.py)
-# ============================================
-def show_user_interface():
-    """Display user interface - DAT lookup only"""
-    # Initialize DAT session state
-    init_dat_session_state()
-    
-    # Sidebar for user
-    with st.sidebar:
-        st.markdown(f"""
-        <div style="background: linear-gradient(135deg, #059669 0%, #10b981 100%); 
-                    padding: 0.5rem 0.75rem; border-radius: 8px; margin-bottom: 1rem;
-                    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
-                    border: 1px solid rgba(16, 185, 129, 0.3);">
-            <h3 style="color: white; margin: 0; font-size: 1rem; font-weight: 700;">🟢 User: {st.session_state.user}</h3>
-        </div>
-        """, unsafe_allow_html=True)
-        
-        # DAT Connection
-        st.markdown("""
-        <div style="background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%); 
-                    padding: 0.5rem 0.75rem; border-radius: 8px; margin-bottom: 0.75rem;
-                    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
-                    border: 1px solid rgba(59, 130, 246, 0.3);">
-            <h3 style="color: white; margin: 0; font-size: 1rem; font-weight: 700;">🌐 Kết nối DAT</h3>
-        </div>
-        """, unsafe_allow_html=True)
-        
-        if st.button("🔗 Đăng nhập DAT Website", type="primary", use_container_width=True):
-            with st.spinner("Đang kết nối..."):
-                if st.session_state.dat_scraper is None:
-                    st.session_state.dat_scraper = DatScraper()
-                success, msg = st.session_state.dat_scraper.login()
-                if success:
-                    st.session_state.dat_logged_in = True
-                    st.success("✅ Đã kết nối DAT!")
-                else:
-                    st.error(f"❌ {msg}")
-        
-        if st.session_state.dat_logged_in:
-            st.info("💡 Đã kết nối DAT")
+                st.success(f"✅ Đã đồng bộ ({s2_count} học viên)")
             
-            col1, col2 = st.columns(2)
-            with col1:
-                if st.button("🚀 Kiểm Nhanh", use_container_width=True):
-                    # Run quick check
-                    st.info("🔄 Đang kiểm tra...")
-            with col2:
-                if st.button("🔄 Kiểm Tất cả", use_container_width=True):
-                    # Run full check
-                    st.info("🔄 Đang kiểm tra tất cả...")
+            # Đồng bộ thủ công nếu cần debug
+            if st.button("🔄 Đồng bộ ngay", use_container_width=True):
+                with st.spinner("Đang đồng bộ..."):
+                    sync_sheet1_to_sheet2()
+                    st.rerun()
         
         st.markdown("---")
+    
+    # MAIN CONTENT TABS
+    tab0, tab1, tab2 = st.tabs(["Bảng Thông tin", "Tổng hợp", "Báo cáo"])
+    
+    with tab0:
+        sheet1_tab, sheet2_tab = st.tabs(["Thông tin Học viên (Sheet 1)", "DAT (Sheet 2)"])
         
-        # Logout button
-        if st.button("🚪 Đăng xuất", type="secondary", use_container_width=True):
-            logout()
-            st.rerun()
-    
-    # Main content - DAT Lookup only
-    user_display = st.session_state.user
-    st.markdown(f"""
-    <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%); 
-                padding: 1rem 1.5rem; border-radius: 12px; margin-bottom: 1.5rem;
-                box-shadow: 0 4px 6px rgba(0,0,0,0.4);
-                border: 1px solid rgba(71, 85, 105, 0.5);">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-            <div>
-                <h1 style="color: #e2e8f0; margin: 0; font-size: 1.8rem; font-weight: 700;">
-                    🔍 Tra cứu DAT
-                </h1>
-                <p style="color: #94a3b8; margin: 0.3rem 0 0 0; font-size: 0.9rem;">
-                    Tra cứu thông tin học viên lái xe
-                </p>
+        with sheet1_tab:
+            st.markdown("""
+            <div style="background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #2563eb 100%); padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                <h2 style="color: white; margin: 0; font-size: 1.5rem; font-weight: 700;">👥 Thông tin Học viên</h2>
             </div>
-            <div style="text-align: right;">
-                <p style="color: #64748b; margin: 0; font-size: 0.8rem;">
-                    👤 {user_display}
-                </p>
-                <p style="color: #10b981; margin: 0.2rem 0 0 0; font-size: 0.75rem;">
-                    ✅ Đã đăng nhập
-                </p>
-            </div>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+            """, unsafe_allow_html=True)
+            
+            # Auto load from backup
+            if len(st.session_state.student_table) == 0:
+                saved_table = load_student_table()
+                if saved_table and len(saved_table) > 0:
+                    st.session_state.student_table = saved_table
+                else:
+                    st.session_state.student_table = [{
+                        'STT': 1, 'Họ và tên': '', 'Khoá': '', 'Ngày sinh': '',
+                        'CCCD': '', 'Địa chỉ': '', 'Thầy': ''
+                    }]
+            
+            # Form thêm học viên
+            st.markdown("### Nhập thông tin")
+            with st.form("form_tim_them", clear_on_submit=True):
+                col_form1, col_form2, col_form3 = st.columns([1, 1, 1], gap="small")
+                with col_form1:
+                    new_name = st.text_input("Họ và tên:", key="new_name_form", placeholder="Ví dụ: Nguyễn Văn A")
+                with col_form2:
+                    new_file = st.text_input("Khóa:", key="new_file_form", placeholder="Ví dụ: Bk16")
+                with col_form3:
+                    new_thay = st.text_input("Thầy:", key="new_thay_form", placeholder="Ví dụ: Thầy Nguyễn Văn B")
+                submitted = st.form_submit_button("Tìm và Thêm", type="primary")
+            
+            # Buttons
+            col_btn2, col_btn3, col_btn4 = st.columns(3)
+            with col_btn2:
+                if st.button("Thêm Dòng Trống"):
+                    new_stt = len(st.session_state.student_table) + 1
+                    st.session_state.student_table.append({
+                        'STT': new_stt, 'Họ và tên': '', 'Khoá': '',
+                        'Ngày sinh': '', 'CCCD': '', 'Địa chỉ': '', 'Thầy': ''
+                    })
+                    save_student_table()
+                    st.rerun()
+            
+            with col_btn3:
+                if st.button("Xóa Tất cả"):
+                    st.session_state.student_table = []
+                    save_student_table()
+                    st.rerun()
+            
+            with col_btn4:
+                if st.button("🔄 Khôi phục dữ liệu"):
+                    with st.spinner("Đang khôi phục..."):
+                        saved_table = load_student_table()
+                        if saved_table:
+                            st.session_state.student_table = saved_table
+                            st.success(f"✅ Đã khôi phục {len(saved_table)} dòng!")
+                            st.rerun()
+                        else:
+                            st.warning("⚠️ Không tìm thấy backup!")
+            
+            # Student table display
+            if st.session_state.student_table:
+                st.markdown("### Thông tin Học viên")
+                for i, row in enumerate(st.session_state.student_table):
+                    row['STT'] = i + 1
+                df_display = pd.DataFrame(st.session_state.student_table)
+                edited_df = st.data_editor(df_display, use_container_width=True, num_rows="dynamic", key="student_editor")
+                
+                # Check if data changed and auto sync is enabled
+                current_count = len(st.session_state.student_table)
+                prev_count = st.session_state.get('prev_student_table_count', current_count)
+                
+                # Check if data was modified in the editor
+                data_changed = False
+                if edited_df is not None and not edited_df.equals(df_display):
+                    # Update session state with edited data
+                    st.session_state.student_table = edited_df.to_dict('records')
+                    save_student_table()
+                    data_changed = True
+                    st.session_state.prev_student_table_count = len(st.session_state.student_table)
+                
+                # Auto sync if enabled and data changed - CHẠY NGẦM KHÔNG HIỂN THỊ
+                if data_changed and st.session_state.sync_config.get('auto_sync_sheet1_to_sheet2', True):
+                    # Chạy đồng bộ ngầm, không hiển thị thông báo
+                    try:
+                        sync_sheet1_to_sheet2_silent()
+                    except Exception:
+                        pass  # Bỏ qua lỗi, không hiển thị
+        
+        # --- AUTO SYNC ON LOAD - CHẠY NGẦM ---
+        if st.session_state.sync_config.get('auto_sync_sheet1_to_sheet2', True):
+            if len(st.session_state.student_table) > 0 and len(st.session_state.dat_table) == 0:
+                # Chạy đồng bộ ngầm khi load trang
+                sync_sheet1_to_sheet2_silent()
+                st.rerun()
+        
+    with sheet2_tab:
+            st.markdown("### 📊 Bảng DAT (Sheet 2)")
+            
+            # Auto load DAT from backup if empty - CHẠY NGẦM
+            if len(st.session_state.dat_table) == 0:
+                saved_dat = load_dat_table()
+                if saved_dat and len(saved_dat) > 0:
+                    st.session_state.dat_table = saved_dat
+            
+            if st.session_state.dat_table:
+                df_dat = pd.DataFrame(st.session_state.dat_table)
+                st.data_editor(df_dat, use_container_width=True, num_rows="dynamic", key="dat_editor")
     
-    # DAT Search Section
-    st.markdown("### 🔍 Tra cứu lẻ")
+    with tab1:
+        st.markdown("### 📈 Tổng hợp dữ liệu")
+        if st.session_state.combined_df is not None:
+            st.dataframe(st.session_state.combined_df, use_container_width=True)
+        else:
+            st.info("Chưa có dữ liệu tổng hợp. Hãy upload file Excel.")
     
-    col1, col2, col3 = st.columns([2, 2, 1])
-    with col1:
-        search_query = st.text_input("Nhập CCCD hoặc Tên:", placeholder="VD: 092206004072")
-    with col2:
-        course_options = ["Tất cả các khóa"] + list(st.session_state.dat_courses.values())
-        selected_course = st.selectbox("Chọn khóa học:", course_options)
-    with col3:
-        st.write("")
-        st.write("")
-        if st.button("🔎 Tra cứu", type="primary", use_container_width=True):
-            if not search_query.strip():
-                st.warning("Vui lòng nhập CCCD hoặc Tên!")
-            elif not st.session_state.dat_logged_in:
-                st.error("Vui lòng đăng nhập DAT Website trước!")
-            else:
-                with st.spinner("Đang tra cứu..."):
-                    # Perform search
-                    course_key = "ALL"
-                    if selected_course != "Tất cả các khóa":
-                        for k, v in st.session_state.dat_courses.items():
-                            if v == selected_course:
-                                course_key = k
-                                break
-                    
-                    results, msg = st.session_state.dat_scraper.search_student(
-                        course_key, search_query.strip()
-                    )
-                    if results:
-                        st.session_state.dat_search_results = results
-                        st.success(f"✅ Tìm thấy {len(results)} kết quả!")
-                    else:
-                        st.warning(f"⚠️ {msg}")
+    with tab2:
+        st.markdown("### 📋 Báo cáo")
+        st.info("Tính năng báo cáo đang được phát triển.")
     
-    # Show search results
-    if st.session_state.dat_search_results:
-        with st.expander(f"📥 Kết quả ({len(st.session_state.dat_search_results)})", expanded=True):
-            df_results = pd.DataFrame(st.session_state.dat_search_results)
-            st.dataframe(df_results, use_container_width=True)
-    
-    # Session status
-    st.markdown("---")
-    st.caption(f"⏱️ Phiên đăng nhập: {(datetime.datetime.now() - st.session_state.login_time).seconds // 60} phút")
+    show_footer()
 
-def init_dat_session_state():
-    """Initialize DAT-specific session state"""
+
+# ============================================
+# RUN USER APP
+# ============================================
+
+def run_user_app():
+    """User app - Chạy giao diện tra cứu DAT"""
+    # Khởi tạo DAT session state
     if 'dat_logged_in' not in st.session_state:
         st.session_state.dat_logged_in = False
     if 'dat_current_user' not in st.session_state:
         st.session_state.dat_current_user = None
+    if 'dat_scraper' not in st.session_state:
+        st.session_state.dat_scraper = None
     if 'dat_table' not in st.session_state:
         st.session_state.dat_table = []
     if 'dat_courses' not in st.session_state:
         st.session_state.dat_courses = {"ALL": "Tất cả các khóa"}
-    if 'dat_scraper' not in st.session_state:
-        st.session_state.dat_scraper = None
     if 'dat_search_results' not in st.session_state:
         st.session_state.dat_search_results = []
     if 'dat_selected_rows' not in st.session_state:
         st.session_state.dat_selected_rows = []
+    if 'is_searching' not in st.session_state:
+        st.session_state.is_searching = False
+    if 'search_completed' not in st.session_state:
+        st.session_state.search_completed = False
+    
+    st.session_state.dat_logged_in = True
+    st.session_state.dat_current_user = st.session_state.get('user', 'user')
+    
+    if st.session_state.dat_scraper is None:
+        st.session_state.dat_scraper = DatScraper()
+    
+    st.markdown("## 📋 Tra cứu DAT - Giao diện User")
+    
+    # Fetch courses
+    if not st.session_state.dat_courses or st.session_state.dat_courses == {"ALL": "Tất cả các khóa"}:
+        if st.session_state.dat_scraper:
+            with st.spinner("Đang tải danh sách khóa học..."):
+                try:
+                    courses = st.session_state.dat_scraper.get_courses()
+                    if courses:
+                        st.session_state.dat_courses = courses
+                except:
+                    pass
+    
+    course_list = list(st.session_state.dat_courses.values()) if isinstance(st.session_state.dat_courses, dict) else []
+    selected_course = st.selectbox("Chọn khóa học", options=["Tất cả"] + course_list, key="course_select")
+    
+    col1, col2, col3 = st.columns([2.5, 2.5, 1])
+    with col1:
+        keyword = st.text_input("Mã học viên / CCCD", key="search_keyword", placeholder="Nhập mã HV hoặc CCCD")
+    with col2:
+        fullname = st.text_input("Họ và tên", key="search_name", placeholder="Nhập họ tên")
+    with col3:
+        if st.button("🔎 Tra cứu", use_container_width=True):
+            st.info("Đang tra cứu...")
+
 
 # ============================================
-# MAIN APPLICATION
+# MAIN ENTRY POINT
 # ============================================
+
 def main():
-    """Main application entry point"""
-    # Initialize database
-    if DB_AVAILABLE:
-        init_database()
+    """Hàm chính - Entry point của ứng dụng"""
+    init_session_state()
     
-    # Initialize session state
-    init_main_session_state()
+    st.set_page_config(
+        page_title="Hệ thống Quản lý DAT",
+        page_icon="🔐",
+        layout="wide",
+        initial_sidebar_state="expanded"
+    )
     
-    # Apply custom styles
-    apply_custom_styles()
-    
-    # Show header
-    show_header()
-    
-    # Check authentication
     if not st.session_state.authenticated:
         show_login_page()
     else:
-        # Check session timeout
-        if not check_session_timeout():
-            st.warning("⏱️ Phiên đăng nhập đã hết hạn (15 phút không hoạt động)")
-            logout()
-            st.rerun()
-        
-        # Update activity
-        update_activity()
-        
-        # Show appropriate interface based on role
         if st.session_state.role == "admin":
-            show_admin_interface()
+            with st.sidebar:
+                st.markdown(f"""
+                <div style="padding: 1rem; background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%); 
+                            border-radius: 8px; color: white;">
+                    <h4>👤 {st.session_state.user}</h4>
+                    <p>🔑 Role: {st.session_state.role}</p>
+                </div>
+                """, unsafe_allow_html=True)
+                
+                if st.button("🔓 Đăng xuất", use_container_width=True):
+                    logout()
+                    st.rerun()
+            
+            run_admin_app()
         else:
-            show_user_interface()
-    
-    # Show footer
-    show_footer()
+            run_user_app()
 
 if __name__ == "__main__":
     main()
