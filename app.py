@@ -110,31 +110,20 @@ def show_auth_page():
                 success, user, msg = authenticate_user(username, password)
                 if success:
                     device_id = get_device_id()
-                    allowed, conflict = handle_device_check(user['id'], device_id)
+                    register_user_device(user['id'], device_id)
+                    st.session_state.user_id = user['id']
+                    st.session_state.username = user['username']
+                    st.session_state.user_role = user['role']
                     
-                    if not allowed:
-                        st.warning(f"⚠️ Cảnh báo: Tài khoản đang được đăng nhập trên thiết bị khác ({conflict['existing_device']}).")
-                        if st.button("Đăng xuất thiết bị kia và đăng nhập tại đây", key="force_login_btn"):
-                            register_user_device(user['id'], device_id)
-                            st.session_state.user_id = user['id']
-                            st.session_state.username = user['username']
-                            st.session_state.user_role = user['role']
-                            st.rerun()
-                    else:
-                        register_user_device(user['id'], device_id)
-                        st.session_state.user_id = user['id']
-                        st.session_state.username = user['username']
-                        st.session_state.user_role = user['role']
-                        
-                        # Handle "Remember Me" (Cookie)
-                        if remember:
-                            from db_utils import set_remember_token
-                            token, expiry = set_remember_token(user['id'])
-                            st.session_state.cookie_manager.set('remember_token', token, expires_at=expiry)
-                        
-                        st.success(msg)
-                        time.sleep(0.5)
-                        st.rerun()
+                    # Handle "Remember Me" (Cookie)
+                    if remember:
+                        from db_utils import set_remember_token
+                        token, expiry = set_remember_token(user['id'])
+                        st.session_state.cookie_manager.set('remember_token', token, expires_at=expiry)
+                    
+                    st.success(msg)
+                    time.sleep(0.5)
+                    st.rerun()
                 else:
                     st.error(msg)
                         

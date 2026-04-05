@@ -115,19 +115,10 @@ def clear_remember_me(user_id: int):
 
 def handle_device_check(user_id: int, device_id: str) -> tuple[bool, Optional[dict]]:
     """
-    Check device and handle conflicts
-    Returns: (allowed, conflict_info)
+    Check device and handle conflicts.
+    NOTE: Currently disabled as per user request to allow multi-device usage.
+    Returns: (True, None) always.
     """
-    allowed, conflict_info = check_device(user_id, device_id)
-    
-    if not allowed and conflict_info:
-        # Send notification to admin about device conflict
-        user_name = conflict_info.get('user_name', 'Unknown')
-        message = f"Tài khoản {user_name} đăng nhập từ thiết bị khác"
-        send_notification('device_conflict', message, user_id)
-        
-        return False, conflict_info
-    
     return True, None
 
 
@@ -164,30 +155,19 @@ def force_logout():
 
 def session_monitor():
     """
-    Monitor session and auto-logout if expired or device mismatch
+    Monitor session and auto-logout if expired
     Call this at the beginning of each page
     """
     init_session_state()
     
     # Check if user is logged in
     if 'user_id' in st.session_state and st.session_state.user_id:
-        # 1. Check strict one-device rule
-        current_device_id = get_device_id()
-        allowed, conflict = handle_device_check(st.session_state.user_id, current_device_id)
-        
-        if not allowed:
-            # Another device logged in and took over
-            force_logout()
-            st.error("⚠️ Tài khoản của bạn đã được đăng nhập từ một thiết bị mới. Phiên này đã bị đóng.")
-            st.info("💡 Nếu bạn không thực hiện việc này, vui lòng đổi mật khẩu ngay lập tức.")
-            st.stop()
-            
-        # 2. Check session validity (timeout)
+        # 1. Check session validity (timeout)
         if not check_session_valid():
             # Session expired
             force_logout()
             st.warning("⏱️ Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.")
             st.stop()
         
-        # 3. Update last activity
+        # 2. Update last activity
         update_user_activity()
