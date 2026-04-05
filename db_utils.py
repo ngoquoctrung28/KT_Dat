@@ -140,6 +140,11 @@ def init_database():
         )
     ''')
     
+    # Create indices for faster performance
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_students_fullname ON students(full_name)")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_dat_student_cccd ON dat_records(student_cccd)")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_dat_course ON dat_records(course_name)")
+    
     # Create default admin account if not exists
     cursor.execute("SELECT id FROM users WHERE username = 'admin'")
     if not cursor.fetchone():

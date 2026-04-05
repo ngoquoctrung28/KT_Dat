@@ -690,8 +690,19 @@ with st.sidebar:
                         st.error(f"Lỗi khi tải file {uploaded_file.name}: {e}")
 
     # Hiển thị danh sách file đã tải
-    if st.session_state.dataframes:
-        with st.expander("📋 Danh sách file đã tải", expanded=True):
+    with st.expander("📋 Danh sách file đã tải", expanded=False):
+        if not st.session_state.dataframes and os.path.exists(UPLOADED_FILES_DIR):
+            files = [f for f in os.listdir(UPLOADED_FILES_DIR) if f.lower().endswith(('.xlsx', '.xls'))]
+            if files:
+                if st.button("📂 Hiện danh sách file"):
+                    for fn in files:
+                        sheets = load_excel_file(os.path.join(UPLOADED_FILES_DIR, fn))
+                        if sheets: st.session_state.dataframes[fn] = sheets
+                    st.rerun()
+            else:
+                st.caption("Chưa có file nào.")
+        
+        if st.session_state.dataframes:
             for fn in list(st.session_state.dataframes.keys()):
                 col_f1, col_f2 = st.columns([4, 1])
                 with col_f1:
@@ -700,7 +711,6 @@ with st.sidebar:
                     if st.button("🗑️", key=f"del_{fn}", help=f"Xóa file {fn}"):
                         if delete_saved_file(fn):
                             del st.session_state.dataframes[fn]
-                            
                             # Tự động tổng hợp lại dữ liệu sau khi xóa
                             if st.session_state.dataframes:
                                 st.session_state.combined_df = combine_dataframes(st.session_state.dataframes, existing_df=None)
@@ -708,10 +718,6 @@ with st.sidebar:
                                     save_combined_df(st.session_state.combined_df)
                             else:
                                 st.session_state.combined_df = None
-                            
-                            # Tự động đồng bộ lên Cloud nếu được bật
-                            check_and_auto_sync()
-                            
                             st.rerun()
     st.markdown("---")
     

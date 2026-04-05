@@ -2,6 +2,9 @@ import os
 import json
 import pandas as pd
 import streamlit as st
+import db_utils
+from datetime import datetime
+import time
 
 # Directory Constants
 UPLOADED_FILES_DIR = "uploaded_files"
@@ -79,28 +82,44 @@ def _write_sheet(writer, table_data, sheet_name, header_format, data_format, def
         worksheet.set_row(row_num, max_h)
 
 def save_student_table():
-    """Saves student table to JSON and Excel."""
+    """Saves student table to SQLite."""
     try:
         ensure_dirs()
-        from ai_utils import deduplicate_student_table
-        st.session_state.student_table = deduplicate_student_table(st.session_state.student_table)
-        with open(STUDENT_TABLE_FILE, 'w', encoding='utf-8') as f:
-            json.dump(st.session_state.student_table, f, ensure_ascii=False, indent=2)
-        save_combined_excel()
+        # Save to database row by row
+        for row in st.session_state.student_table:
+            db_utils.save_student_entry(
+                cccd=row.get('CCCD', ''),
+                full_name=row.get('Họ và tên', ''),
+                dob=row.get('Ngày sinh', ''),
+                address=row.get('Địa chỉ', ''),
+                instructor=row.get('Thầy', '')
+            )
+        # Note: save_combined_excel is now manual to save time
         return True
-    except: return False
+    except Exception as e:
+        print(f"Error saving student table: {e}")
+        return False
 
 def save_dat_table():
-    """Saves DAT table to JSON and Excel."""
+    """Saves DAT table to SQLite."""
     try:
         ensure_dirs()
-        from ai_utils import deduplicate_dat_table
-        st.session_state.dat_table = deduplicate_dat_table(st.session_state.dat_table)
-        with open(DAT_TABLE_FILE, 'w', encoding='utf-8') as f:
-            json.dump(st.session_state.dat_table, f, ensure_ascii=False, indent=2)
-        save_combined_excel()
+        for row in st.session_state.dat_table:
+            db_utils.save_dat_entry(
+                cccd=row.get('CCCD', ''),
+                name=row.get('Họ và tên', ''),
+                student_code=row.get('Mã học viên', ''),
+                course=row.get('Khóa', ''),
+                course_code=row.get('Mã khoá', ''),
+                km=float(row.get('Tổng km', 0) or 0),
+                hours=float(row.get('Tổng giờ', 0) or 0),
+                night=float(row.get('Đêm', 0) or 0),
+                status=row.get('Trạng thái', 'Không đạt')
+            )
         return True
-    except: return False
+    except Exception as e:
+        print(f"Error saving DAT table: {e}")
+        return False
 
 def load_lt_table():
     if os.path.exists(LT_TABLE_FILE):
@@ -195,34 +214,59 @@ def load_cabin_table_2():
             except: pass
     return []
 
+@st.cache_data(ttl=300)
 def load_dat_table():
-    """Loads DAT table from JSON or Excel."""
-    dat_table = []
-    if os.path.exists(DAT_TABLE_FILE):
-        with open(DAT_TABLE_FILE, 'r', encoding='utf-8') as f:
-            try:
-                from ai_utils import deduplicate_dat_table
-                dat_table = deduplicate_dat_table(json.load(f))
-            except: pass
-    
-    if not dat_table:
-        # Fallback to Excel
-        _, dat_table = load_from_data_xlsx()
-            
-    return dat_table
+    """Loads DAT table from SQLite."""
+    return db_utils.get_dat_table()
 
+@st.cache_data(ttl=300)
 def load_student_table():
-    """Loads student table from JSON or Excel."""
-    if os.path.exists(STUDENT_TABLE_FILE):
-        with open(STUDENT_TABLE_FILE, 'r', encoding='utf-8') as f:
-            try:
-                from ai_utils import deduplicate_student_table
-                return deduplicate_student_table(json.load(f))
-            except: pass
-    # Fallback to Excel
-    student_table, _ = load_from_data_xlsx()
-    return student_table
+    """Loads student table from SQLite."""
+    return db_utils.get_student_table()
 
+def migrate_json_to_sqlite():
+    """Migrates existing JSON data to SQLite once."""
+    try:
+        # Check if we have records in SQLite already
+        stats = db_utils.get_db_stats()
+        if stats.get('students', 0) > 0:
+            return False # Already migrated
+            
+        # Migrate Students
+        if os.path.exists(STUDENT_TABLE_FILE):
+            with open(STUDENT_TABLE_FILE, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+                for row in data:
+                    db_utils.save_student_entry(
+                        cccd=row.get('CCCD', ''),
+                        full_name=row.get('Họ và tên', ''),
+                        dob=row.get('Ngày sinh', ''),
+                        address=row.get('Địa chỉ', ''),
+                        instructor=row.get('Thầy', '')
+                    )
+        
+        # Migrate DAT
+        if os.path.exists(DAT_TABLE_FILE):
+            with open(DAT_TABLE_FILE, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+                for row in data:
+                    db_utils.save_dat_entry(
+                        cccd=row.get('CCCD', ''),
+                        name=row.get('Họ và tên', ''),
+                        student_code=row.get('Mã học viên', ''),
+                        course=row.get('Khóa', ''),
+                        course_code=row.get('Mã khoá', ''),
+                        km=float(row.get('Tổng km', 0) or 0),
+                        hours=float(row.get('Tổng giờ', 0) or 0),
+                        night=float(row.get('Đêm', 0) or 0),
+                        status=row.get('Trạng thái', 'Không đạt')
+                    )
+        return True
+    except Exception as e:
+        print(f"Migration Error: {e}")
+        return False
+
+@st.cache_data(ttl=600)
 def load_latest_combined_df():
     """Loads the latest combined dataframe from saved files."""
     if not os.path.exists(UPLOADED_FILES_DIR): return None
@@ -237,34 +281,23 @@ def load_latest_combined_df():
     return combine_dataframes(dataframes)
 
 def load_initial_data():
-    """Performs the full initial data loading sequence."""
+    """Performs a lightweight initial data loading. More data loaded on demand."""
     ensure_dirs()
     
-    # Load Student Table
+    # Load primary tables from SQLite (Cached)
     st.session_state.student_table = load_student_table() or []
-    
-    # Load DAT Table
     st.session_state.dat_table = load_dat_table() or []
     
-    # Load Report 1 Tables
+    # Other tables will be loaded on demand or lazily here if small
     st.session_state.report_dat_1 = load_dat_table_1() or []
     st.session_state.report_lt_1 = load_lt_table() or []
     st.session_state.report_cabin_1 = load_cabin_table() or []
     
-    # Load Series 2 Tables
-    st.session_state.dat_table_2 = load_dat_table_2() or []
-    st.session_state.lt_table_2 = load_lt_table_2() or []
-    st.session_state.cabin_table_2 = load_cabin_table_2() or []
-    
-    # Load Combined DF
-    st.session_state.combined_df = load_latest_combined_df()
-    
-    # Also load raw dataframes for file manager
-    if os.path.exists(UPLOADED_FILES_DIR):
-        files = [f for f in os.listdir(UPLOADED_FILES_DIR) if f.lower().endswith(('.xlsx', '.xls'))]
-        for fn in files:
-            sheets = load_excel_file(os.path.join(UPLOADED_FILES_DIR, fn))
-            if sheets: st.session_state.dataframes[fn] = sheets
+    # We defer loading combined_df and raw dataframes until needed (lazy loading)
+    if 'combined_df' not in st.session_state:
+        st.session_state.combined_df = None
+    if 'dataframes' not in st.session_state:
+        st.session_state.dataframes = {}
 
 @st.cache_data(ttl=600, show_spinner=False)
 def load_from_data_xlsx():

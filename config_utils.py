@@ -62,7 +62,16 @@ def init_session_state():
     
     # Load data from disk ONLY once at startup
     if 'data_loaded' not in st.session_state:
-        from data_manager import load_initial_data
+        import db_utils
+        from data_manager import load_initial_data, migrate_json_to_sqlite
+        
+        # 1. Initialize Database
+        db_utils.init_database()
+        
+        # 2. Run Migration (only once if DB is empty)
+        migrate_json_to_sqlite()
+        
+        # 3. Load data
         load_initial_data()
         st.session_state.data_loaded = True
 

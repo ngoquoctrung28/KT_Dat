@@ -860,14 +860,23 @@ def show_dat_lookup_page():
     
     # Display Results with Images
     if st.session_state.dat_search_results:
-        st.markdown(f"""
-            <div class="result-card">
-                <div class="result-header">
-                    <span class="result-title">📋 Kết quả tra cứu ({len(st.session_state.dat_search_results)} học viên)</span>
-                </div>
-        """, unsafe_allow_html=True)
+        # Pagination for results
+        results_per_page = 5
+        total_results = len(st.session_state.dat_search_results)
+        num_pages = (total_results + results_per_page - 1) // results_per_page
         
-        for idx, student in enumerate(st.session_state.dat_search_results):
+        if num_pages > 1:
+            col_p1, col_p2, col_p3 = st.columns([1, 2, 1])
+            with col_p2:
+                page_num = st.number_input(f"Trang (1-{num_pages})", min_value=1, max_value=num_pages, value=1)
+            start_idx = (page_num - 1) * results_per_page
+            end_idx = min(start_idx + results_per_page, total_results)
+            display_results = st.session_state.dat_search_results[start_idx:end_idx]
+            st.info(f"Hiển thị {start_idx + 1}-{end_idx} trong tổng số {total_results} học viên")
+        else:
+            display_results = st.session_state.dat_search_results
+
+        for idx, student in enumerate(display_results):
             with st.container():
                 # Header with name
                 st.markdown(f"""
