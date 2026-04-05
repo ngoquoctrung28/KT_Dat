@@ -166,22 +166,62 @@ h1, h2, h3, p, span, div, label {
 
 /* ===== STREAMLIT INPUTS ===== */
 .stTextInput > div > div > input, .stSelectbox > div > div {
-    background: var(--bg-main) !important;
-    border: 1px solid var(--border-color) !important;
-    color: var(--text-main) !important;
+    background: #020617 !important;
+    border: 1px solid #1e293b !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
     border-radius: 8px !important;
     padding: 0.75rem 1rem !important;
 }
 .stTextInput > div > div > input:focus, .stSelectbox > div > div:focus-within {
-    border-color: var(--primary-color) !important;
+    border-color: #3b82f6 !important;
     box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
 }
 .stSelectbox label, .stTextInput label {
-    color: var(--text-muted) !important;
+    color: #94a3b8 !important;
     font-size: 0.9rem !important;
     font-weight: 500 !important;
     margin-bottom: 0.5rem !important;
 }
+
+/* === DOM FUNDAMENTAL SELECTBOX FIX === */
+/* Xóa bỏ mọi nền mờ, background ảo, overlay của thẻ input che khuất chữ */
+div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+    background-color: #020617 !important;
+    border-color: #1e293b !important;
+}
+
+div[data-testid="stSelectbox"] div[data-baseweb="select"] * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    opacity: 1 !important;
+    text-shadow: none !important;
+    mix-blend-mode: normal !important;
+}
+
+div[data-testid="stSelectbox"] input {
+    background-color: transparent !important; /* KHÔNG để màu nền che khuất chữ */
+}
+
+/* Icon dropdown */
+div[data-testid="stSelectbox"] svg {
+    fill: #ffffff !important;
+    color: #ffffff !important;
+}
+
+/* Dropdown menu items */
+div[data-baseweb="popover"] ul li,
+div[role="listbox"] ul li {
+    background-color: #0f172a !important;
+    color: #ffffff !important;
+}
+
+div[data-baseweb="popover"] ul li:hover,
+div[role="listbox"] ul li:hover {
+    background-color: #1e293b !important;
+    color: #60a5fa !important;
+}
+
 
 /* ===== BUTTONS ===== */
 .stButton > button {

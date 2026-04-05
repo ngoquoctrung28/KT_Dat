@@ -148,6 +148,48 @@ div[data-testid="stNumberInput"] {
     opacity: 1 !important;
 }
 
+/* === NEW STREAMLIT SELECTBOX & MULTISELECT FIX === */
+/* Xóa bỏ mọi nền mờ, background ảo, overlay của thẻ input che khuất chữ */
+div[data-testid="stSelectbox"] div[data-baseweb="select"] > div,
+div[data-testid="stMultiSelect"] div[data-baseweb="select"] > div {
+    background-color: #020617 !important;
+    border-color: #1e293b !important;
+}
+
+div[data-testid="stSelectbox"] div[data-baseweb="select"] *,
+div[data-testid="stMultiSelect"] div[data-baseweb="select"] * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    opacity: 1 !important;
+    text-shadow: none !important;
+    mix-blend-mode: normal !important;
+}
+
+div[data-testid="stSelectbox"] input,
+div[data-testid="stMultiSelect"] input {
+    background-color: transparent !important; /* KHÔNG để màu nền che khuất chữ */
+}
+
+/* Icon dropdown */
+div[data-testid="stSelectbox"] svg,
+div[data-testid="stMultiSelect"] svg {
+    fill: #ffffff !important;
+    color: #ffffff !important;
+}
+
+/* Dropdown menu items */
+div[data-baseweb="popover"] ul li,
+div[role="listbox"] ul li {
+    background-color: #0f172a !important;
+    color: #ffffff !important;
+}
+
+div[data-baseweb="popover"] ul li:hover,
+div[role="listbox"] ul li:hover {
+    background-color: #1e293b !important;
+    color: #60a5fa !important;
+}
+
 /* Đảm bảo chữ trong input luôn rõ ràng khi đang nhập */
 .stTextInput>div>div>input:not(:placeholder-shown) {
     color: #ffffff !important;

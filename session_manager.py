@@ -55,6 +55,10 @@ def check_session_valid() -> bool:
     now = datetime.datetime.now()
     last_activity = st.session_state.last_activity
     
+    if last_activity is None:
+        last_activity = now
+        st.session_state.last_activity = now
+        
     # Calculate elapsed time
     elapsed_minutes = (now - last_activity).total_seconds() / 60
     
