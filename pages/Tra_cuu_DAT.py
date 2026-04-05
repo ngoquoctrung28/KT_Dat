@@ -80,367 +80,188 @@ username = st.session_state.get('username', 'Khách')
 # ============================================
 CSS_STYLES = """
 <style>
-/* ===== CSS VARIABLES - WHITE THEME ===== */
+/* ===== CSS VARIABLES - DARK SAAS THEME ===== */
 :root {
-    --bg-primary: #f8fafc;
-    --bg-secondary: #ffffff;
-    --bg-card: #f1f5f9;
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #64748b;
-    --accent-primary: #2563eb;
-    --accent-secondary: #3b82f6;
+    --bg-main: #020617;
+    --bg-card: #0f172a;
+    --border-color: #1e293b;
+    --primary-color: #3b82f6;
+    --primary-hover: #2563eb;
+    --text-main: #e2e8f0;
+    --text-muted: #94a3b8;
+    --success-bg: rgba(16, 185, 129, 0.1);
+    --success-text: #34d399;
+    --warning-bg: rgba(245, 158, 11, 0.1);
+    --warning-text: #fbbf24;
+    --danger-bg: rgba(239, 68, 68, 0.1);
+    --danger-text: #f87171;
     --border-radius: 12px;
-    --border-radius-lg: 16px;
-    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.1);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.15), 0 2px 4px -1px rgba(0, 0, 0, 0.1);
-    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
+    --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
 }
 
-/* ===== GLOBAL RESET ===== */
-* { box-sizing: border-box; }
-
-/* ===== MAIN CONTAINER - MAX WIDTH ===== */
+/* ===== GLOBAL RESET & BACKGROUND ===== */
 .main .block-container {
-    max-width: 1400px !important;
+    max-width: 1100px !important;
     padding: 1.5rem !important;
-    background: var(--bg-primary) !important;
+    background: var(--bg-main) !important;
+}
+[data-testid="stAppViewContainer"] {
+    background: var(--bg-main) !important;
 }
 
-#MainMenu, footer, header {visibility: hidden;}
-
-/* Ẩn nút Rerun/Đào tạo lại ở góc dưới phải */
-[data-testid="stStatusWidget"],
-[data-testid="stToolbar"],
-.st-emotion-cache-zq5wmm,
-.st-emotion-cache-1p26h1n,
-.css-1pd8x40 {
+/* HIDE STREAMLIT JUNK */
+#MainMenu, footer, header, [data-testid="stStatusWidget"], [data-testid="stToolbar"] {
     display: none !important;
-    visibility: hidden !important;
 }
 
-/* ===== TYPOGRAPHY - LARGE FONTS ===== */
-h1 {
-    color: var(--text-primary) !important;
-    font-size: 2.5rem !important;
-    font-weight: 700 !important;
-    margin-bottom: 0.5rem !important;
+/* ===== TYPOGRAPHY ===== */
+h1, h2, h3, p, span, div, label {
+    color: var(--text-main) !important;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
 }
 
-h2 {
-    color: var(--text-primary) !important;
-    font-size: 2rem !important;
-    font-weight: 600 !important;
-    margin-bottom: 1rem !important;
-}
-
-h3 {
-    color: var(--text-secondary) !important;
-    font-size: 1.5rem !important;
-    font-weight: 600 !important;
-    margin-bottom: 0.75rem !important;
-}
-
-p, span, div {
-    font-size: 1.1rem !important;
-}
-
-/* ===== APP HEADER - WHITE ===== */
-.app-header {
-    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
-    border-radius: var(--border-radius-lg);
-    padding: 2rem;
-    margin-bottom: 2rem;
-    border: 2px solid #e2e8f0;
-    box-shadow: var(--shadow-lg);
-}
-
-.app-title {
-    font-size: 2.5rem;
-    font-weight: 700;
-    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-}
-
-.app-subtitle {
-    color: var(--text-secondary);
-    font-size: 1.25rem;
-    margin-top: 0.5rem;
-}
-
-.user-info {
-    text-align: right;
-}
-
-.user-name {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
-.user-status {
-    font-size: 1rem;
-    color: #10b981;
-}
-
-/* ===== SEARCH TOOLBAR - WHITE BACKGROUND, LARGE ===== */
-.search-toolbar {
-    background: #ffffff;
-    border-radius: var(--border-radius-lg);
-    padding: 2rem;
-    margin-bottom: 2rem;
-    border: 3px solid #e2e8f0;
-    box-shadow: var(--shadow-lg);
-}
-
-.search-toolbar-title {
-    font-size: 1.75rem;
-    font-weight: 700;
-    color: var(--text-primary);
+/* ===== CARDS ===== */
+.header-card, .search-card, .result-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
     margin-bottom: 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
 }
 
-/* ===== FORM INPUTS - LARGE ===== */
-.stTextInput > div > div > input {
-    background: #ffffff !important;
-    border: 2px solid #cbd5e1 !important;
-    border-radius: var(--border-radius) !important;
-    color: var(--text-primary) !important;
-    padding: 1.25rem 1.5rem !important;
-    font-size: 1.25rem !important;
-    font-weight: 500 !important;
-    height: 60px !important;
-}
-
-.stTextInput > div > div > input:focus {
-    border-color: var(--accent-primary) !important;
-    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2) !important;
-}
-
-.stTextInput label {
-    font-size: 1.125rem !important;
-    font-weight: 600 !important;
-    color: var(--text-primary) !important;
-    margin-bottom: 0.75rem !important;
-}
-
-/* Selectbox - Large */
-.stSelectbox > div > div {
-    background: #ffffff !important;
-    border: 2px solid #cbd5e1 !important;
-    border-radius: var(--border-radius) !important;
-    color: var(--text-primary) !important;
-    font-size: 1.125rem !important;
-    height: 60px !important;
-}
-
-.stSelectbox label {
-    font-size: 1.125rem !important;
-    font-weight: 600 !important;
-    color: var(--text-primary) !important;
-}
-
-/* ===== BUTTONS - WHITE THEME ===== */
-.stButton > button {
-    background: #ffffff !important;
-    color: var(--text-primary) !important;
-    border: 2px solid #cbd5e1 !important;
-    border-radius: var(--border-radius) !important;
-    padding: 1rem 2rem !important;
-    font-weight: 600 !important;
-    font-size: 1.125rem !important;
-    transition: all 0.2s ease !important;
-    box-shadow: var(--shadow-sm) !important;
-}
-
-.stButton > button:hover {
-    background: #f8fafc !important;
-    border-color: var(--accent-primary) !important;
-    transform: translateY(-2px) !important;
-    box-shadow: var(--shadow-md) !important;
-}
-
-/* Primary Button - Blue */
-.stButton > button[kind="primary"] {
-    background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%) !important;
-    color: white !important;
-    border: none !important;
-}
-
-.stButton > button[kind="primary"]:hover {
-    background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%) !important;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4) !important;
-}
-
-/* ===== RESULTS CARD ===== */
-.result-card {
-    background: #ffffff;
-    border-radius: var(--border-radius-lg);
-    padding: 2rem;
-    margin-bottom: 1.5rem;
-    border: 2px solid #e2e8f0;
-    box-shadow: var(--shadow-md);
-}
-
-.result-header {
+/* Header specific */
+.header-card {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 1.5rem;
-    padding-bottom: 1rem;
-    border-bottom: 2px solid #e2e8f0;
+    flex-wrap: wrap;
+    gap: 1rem;
 }
-
-.result-title {
-    font-size: 1.5rem;
+.header-title {
+    font-size: 1.75rem;
     font-weight: 700;
-    color: var(--text-primary);
+    margin: 0;
+    background: linear-gradient(to right, #3b82f6, #8b5cf6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.header-subtitle {
+    color: var(--text-muted) !important;
+    font-size: 0.95rem;
+    margin-top: 0.25rem;
 }
 
-/* ===== STUDENT IMAGE ===== */
-.student-image-container {
-    display: flex;
-    justify-content: center;
-    margin: 1.5rem 0;
-}
-
-.student-image {
-    width: 200px;
-    height: 250px;
-    object-fit: cover;
-    border-radius: var(--border-radius);
-    border: 4px solid #e2e8f0;
-    box-shadow: var(--shadow-md);
-}
-
-/* ===== DATA TABLE - LARGE FONTS ===== */
-.stDataFrame {
-    background: #ffffff !important;
-    border-radius: var(--border-radius) !important;
-    font-size: 1.1rem !important;
-}
-
-.stDataFrame th {
-    background: #f1f5f9 !important;
-    color: var(--text-primary) !important;
-    font-weight: 700 !important;
-    font-size: 1.1rem !important;
-    padding: 1rem !important;
-}
-
-.stDataFrame td {
-    color: var(--text-secondary) !important;
-    font-size: 1.1rem !important;
-    padding: 1rem !important;
-}
-
-/* ===== SIDEBAR - WHITE ===== */
-[data-testid="stSidebar"] {
-    background: #ffffff !important;
-    border-right: 2px solid #e2e8f0 !important;
-}
-
-.sidebar-header {
-    background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
-    padding: 1.5rem;
-    border-radius: var(--border-radius);
-    margin-bottom: 1.5rem;
-    text-align: center;
-}
-
-.sidebar-title {
-    color: white !important;
-    font-size: 1.25rem !important;
-    font-weight: 700 !important;
-    margin: 0 !important;
-}
-
-.sidebar-item {
-    padding: 1rem;
-    margin-bottom: 0.5rem;
-    border-radius: var(--border-radius);
-    font-size: 1.1rem;
-    color: var(--text-secondary);
-}
-
-/* ===== LOGIN CARD ===== */
-.login-card {
-    max-width: 480px;
-    margin: 3rem auto;
-    background: #ffffff;
-    border-radius: var(--border-radius-lg);
-    padding: 3rem;
-    border: 3px solid #e2e8f0;
-    box-shadow: var(--shadow-lg);
-    text-align: center;
-}
-
-.login-icon {
-    font-size: 4rem;
-    margin-bottom: 1rem;
-}
-
-.login-title {
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--text-primary);
-    margin-bottom: 0.5rem;
-}
-
-.login-subtitle {
-    font-size: 1.125rem;
-    color: var(--text-muted);
-    margin-bottom: 2rem;
-}
-
-/* ===== STATUS BADGES ===== */
+/* ===== BADGES ===== */
 .badge {
     display: inline-flex;
     align-items: center;
-    padding: 0.5rem 1rem;
+    padding: 0.35rem 0.75rem;
     border-radius: 9999px;
-    font-size: 1rem;
+    font-size: 0.85rem;
     font-weight: 600;
 }
+.badge-success { background: var(--success-bg); color: var(--success-text); border: 1px solid rgba(52, 211, 153, 0.2); }
+.badge-warning { background: var(--warning-bg); color: var(--warning-text); border: 1px solid rgba(251, 191, 36, 0.2); }
 
-.badge-success {
-    background: #dcfce7;
-    color: #166534;
+/* ===== STREAMLIT INPUTS ===== */
+.stTextInput > div > div > input, .stSelectbox > div > div {
+    background: var(--bg-main) !important;
+    border: 1px solid var(--border-color) !important;
+    color: var(--text-main) !important;
+    border-radius: 8px !important;
+    padding: 0.75rem 1rem !important;
+}
+.stTextInput > div > div > input:focus, .stSelectbox > div > div:focus-within {
+    border-color: var(--primary-color) !important;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+}
+.stSelectbox label, .stTextInput label {
+    color: var(--text-muted) !important;
+    font-size: 0.9rem !important;
+    font-weight: 500 !important;
+    margin-bottom: 0.5rem !important;
 }
 
-.badge-warning {
-    background: #fef3c7;
-    color: #92400e;
+/* ===== BUTTONS ===== */
+.stButton > button {
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    padding: 0.75rem 1.5rem !important;
+    transition: all 0.2s ease !important;
+    border: 1px solid var(--border-color) !important;
+    background: var(--bg-card) !important;
+    color: var(--text-main) !important;
+    height: auto !important;
+}
+.stButton > button[kind="primary"] {
+    background: var(--primary-color) !important;
+    color: white !important;
+    border: none !important;
+}
+.stButton > button[kind="primary"]:hover {
+    background: var(--primary-hover) !important;
 }
 
-/* ===== ALERTS ===== */
-.stAlert {
-    font-size: 1.125rem !important;
-    border-radius: var(--border-radius) !important;
+/* ===== SIDEBAR ===== */
+[data-testid="stSidebar"] {
+    background: var(--bg-card) !important;
+    border-right: 1px solid var(--border-color) !important;
+}
+[data-testid="stSidebar"] * {
+    color: var(--text-main) !important;
 }
 
-/* ===== SPINNER ===== */
-.stSpinner > div {
-    border-color: var(--accent-primary) !important;
+/* ===== STUDENT RESULTS HTML ===== */
+.student-avatar {
+    width: 140px;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 2px solid var(--border-color);
+}
+.info-label {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    margin-bottom: 0.2rem;
+}
+.info-val {
+    color: var(--text-main);
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+.stat-box {
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1rem;
+    text-align: center;
 }
 
-/* Mobile responsive */
+/* ===== RESPONSIVE MEDIA QUERIES ===== */
 @media (max-width: 768px) {
     .main .block-container {
-        padding: 1rem !important;
+        padding: 0.75rem !important;
     }
-    
-    h1 { font-size: 1.75rem !important; }
-    h2 { font-size: 1.5rem !important; }
-    
-    .app-title { font-size: 1.75rem; }
-    .search-toolbar { padding: 1.5rem; }
-    .search-toolbar-title { font-size: 1.25rem; }
+    .header-card, .search-card, .result-card {
+        padding: 1rem;
+    }
+    .header-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .student-wrapper {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+    /* Magic to make columns stack */
+    [data-testid="column"] {
+        width: 100% !important;
+        flex: 1 1 100% !important;
+        min-width: 100% !important;
+        margin-bottom: 1rem;
+    }
 }
 </style>
 """
@@ -745,52 +566,42 @@ def show_dat_lookup_page():
             if st.button("⬅️ QUAY LẠI QUẢN TRỊ", use_container_width=True):
                 st.switch_page("app.py")
         
-        if st.button("🚪 ĐĂNG XUẤT", use_container_width=True, type="secondary"):
+        if st.button("🚪 ĐĂNG XUẤT", use_container_width=True):
             force_logout()
             st.rerun()
     
-    # App Header
+    # App Header Card
     st.markdown(f"""
-        <div class="app-header">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-                <div>
-                    <div class="app-title">📋 Tra cứu DAT HV</div>
-                    <div class="app-subtitle">Tra cứu thông tin học viên lái xe</div>
-                </div>
-                <div class="user-info">
-                    <div class="user-name">👤 {st.session_state.dat_current_user}</div>
-                    <div class="user-status">🟢 Đã đăng nhập</div>
-                </div>
+        <div class="header-card">
+            <div>
+                <div class="header-title">Tra cứu DAT HV</div>
+                <div class="header-subtitle">Hệ thống đồng bộ dữ liệu Tổng cục Đường bộ</div>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-size: 1.1rem; font-weight: 600; color: var(--text-main);">👤 {st.session_state.dat_current_user}</div>
+                <div class="badge badge-success" style="margin-top: 0.25rem;">🟢 Đã đăng nhập</div>
             </div>
         </div>
     """, unsafe_allow_html=True)
     
-    # Search Toolbar - WHITE, LARGE
-    st.markdown("""
-        <div class="search-toolbar">
-            <div class="search-toolbar-title">
-                🔍 Tra cứu DAT HV
-            </div>
-    """, unsafe_allow_html=True)
+    # Search Card
+    st.markdown('<div class="search-card">', unsafe_allow_html=True)
     
-    # Large search inputs
-    col1, col2, col3 = st.columns([3, 2, 1])
+    col1, col2, col3 = st.columns([5, 3, 2])
     
     with col1:
         search_query = st.text_input(
-            "🔎 Nhập CCCD hoặc Tên học viên",
-            placeholder="Ví dụ: 079202000123 hoặc Nguyễn Văn A",
-            key="search_query",
-            label_visibility="visible"
+            "Mã học viên / CCCD / Họ tên",
+            placeholder="Nhập CCCD hoặc Họ và tên học viên",
+            key="search_query"
         )
     
     with col2:
         course_options = ["Tất cả các khóa"] + [f"{v} ({k})" for k, v in st.session_state.dat_courses.items() if k != "ALL"]
         selected = st.selectbox(
-            "📚 Chọn khóa học",
+            "Chọn khóa học",
             course_options,
-            key="search_course",
-            label_visibility="visible"
+            key="search_course"
         )
         selected_course = "ALL"
         if selected != "Tất cả các khóa":
@@ -802,9 +613,9 @@ def show_dat_lookup_page():
     with col3:
         st.write("")
         st.write("")
-        search_clicked = st.button("🔍 TÌM KIẾM", type="primary", use_container_width=True)
+        search_clicked = st.button("TÌM KIẾM", type="primary", use_container_width=True)
     
-    st.markdown("</div>", unsafe_allow_html=True)
+    st.markdown('</div>', unsafe_allow_html=True)
     
     # Handle search
     if search_clicked:
@@ -878,10 +689,12 @@ def show_dat_lookup_page():
 
         for idx, student in enumerate(display_results):
             with st.container():
+                st.markdown('<div class="result-card">', unsafe_allow_html=True)
+                
                 # Header with name
                 st.markdown(f"""
-                    <div style="background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%); border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem; border: 2px solid #cbd5e1;">
-                        <h3 style="margin: 0; font-size: 1.75rem; color: #0f172a; font-weight: 700;">
+                    <div style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                        <h3 style="margin: 0; font-size: 1.5rem; color: var(--text-main); font-weight: 700;">
                             👤 {student.get('Họ và tên', 'Không rõ')}
                         </h3>
                     </div>
@@ -898,6 +711,7 @@ def show_dat_lookup_page():
                     ma_hv = student.get('Mã học viên', '')
                     
                     # Try to display image
+                    st.markdown('<div class="student-wrapper">', unsafe_allow_html=True)
                     display_student_image(
                         image_url if image_url else None, 
                         st.session_state.get('dat_scraper'),
@@ -906,178 +720,126 @@ def show_dat_lookup_page():
                         img_html,
                         student
                     )
+                    st.markdown('</div>', unsafe_allow_html=True)
                 
                 with col_info:
                     # Row 1: Basic Info
-                    # Fetch course from Selenium if missing
                     course_display = student.get('Mã khoá', '')
                     cccd = student.get('CCCD', '')
                     
-                    # Fix N/A Courses more aggressively
                     if not course_display or course_display == 'N/A' or course_display == '.':
                         if cccd:
-                            with st.spinner(f"🔄 Đang cập nhật khóa học cho {student.get('Họ và tên')}..."):
+                            with st.spinner(f"🔄 Đang cập nhật khóa học..."):
                                 course_display = get_course_selenium(cccd, "ALL", "92005", "@92005@")
-                                if course_display:
-                                    student['Mã khoá'] = course_display
-                    
-                    if not course_display or course_display == '.':
-                        course_display = 'N/A'
+                                if course_display: student['Mã khoá'] = course_display
+                    if not course_display or course_display == '.': course_display = 'N/A'
                     
                     c1, c2, c3 = st.columns(3)
                     with c1:
                         st.markdown(f"""
-                            <div style="background: #f8fafc; padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
-                                <div style="font-size: 1rem; color: #64748b; margin-bottom: 0.25rem;">🆔 CCCD</div>
-                                <div style="font-size: 1.35rem; color: #0f172a; font-weight: 700;">{student.get('CCCD', 'N/A')}</div>
+                            <div class="stat-box">
+                                <div class="info-label">🆔 CCCD</div>
+                                <div class="info-val">{student.get('CCCD', 'N/A')}</div>
                             </div>
                         """, unsafe_allow_html=True)
                     with c2:
                         st.markdown(f"""
-                            <div style="background: #f8fafc; padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
-                                <div style="font-size: 1rem; color: #64748b; margin-bottom: 0.25rem;">📅 Ngày sinh</div>
-                                <div style="font-size: 1.35rem; color: #0f172a; font-weight: 700;">{student.get('Ngày sinh', 'N/A')}</div>
+                            <div class="stat-box">
+                                <div class="info-label">📅 Ngày sinh</div>
+                                <div class="info-val">{student.get('Ngày sinh', 'N/A')}</div>
                             </div>
                         """, unsafe_allow_html=True)
                     with c3:
                         st.markdown(f"""
-                            <div style="background: #f8fafc; padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem;">
-                                <div style="font-size: 1rem; color: #64748b; margin-bottom: 0.25rem;">📚 Khóa học</div>
-                                <div style="font-size: 1.2rem; color: #0f172a; font-weight: 700;">{course_display[:30]}{'...' if len(str(course_display)) > 30 else ''}</div>
+                            <div class="stat-box">
+                                <div class="info-label">📚 Khóa học</div>
+                                <div class="info-val" style="font-size:1rem;">{course_display[:30]}{'...' if len(str(course_display)) > 30 else ''}</div>
                             </div>
                         """, unsafe_allow_html=True)
                     
-                    # Row 2: Training Stats with Đủ/Thiếu check
+                    # Row 2: Training Stats
                     c4, c5, c6, c7 = st.columns(4)
                     
-                    # Helper function to parse values
                     def parse_value(value, default=0):
                         try:
-                            if isinstance(value, (int, float)):
-                                return float(value)
+                            if isinstance(value, (int, float)): return float(value)
                             if value and str(value).strip():
-                                # Extract numeric part from string like '867.852 km (Đủ)' or '23h45'
                                 val_str = str(value).split('(')[0].lower()
-                                
-                                # Handle time format like '23h45'
                                 if 'h' in val_str:
                                     parts = val_str.split('h')
                                     h = float(re.sub(r'[^\d\.]', '', parts[0])) if parts[0] else 0
                                     m = float(re.sub(r'[^\d\.]', '', parts[1])) if len(parts) > 1 and parts[1] else 0
                                     return h + (m / 60.0)
-                                    
-                                clean_str = re.sub(r'[^\d\.,]', '', val_str)
-                                clean_str = clean_str.replace(',', '.')
+                                clean_str = re.sub(r'[^\d\.,]', '', val_str).replace(',', '.')
                                 return float(clean_str)
                             return default
-                        except:
-                            return default
+                        except: return default
                     
-                    # Get training requirements based on license class
+                    def var_color(display_str, val, threshold):
+                        if "(Đủ)" in display_str: return "var(--success-text)"
+                        if "(Còn" in display_str: return "var(--danger-text)"
+                        return "var(--success-text)" if val >= threshold else "var(--danger-text)"
+                    
                     course_name = course_display if course_display else ''
                     THRESHOLDS = get_training_requirements(course_name)
                     
-                    # Tổng km
+                    # Km
                     km_display = str(student.get('Tổng km', '0'))
                     km_val = parse_value(km_display)
-                    
-                    if "(Đủ)" in km_display:
-                        km_color = '#166534' # Green
-                    elif "(Còn" in km_display:
-                        km_color = '#dc2626' # Red
-                    elif km_val >= THRESHOLDS['km']:
-                        km_color = '#166534'
-                    else:
-                        km_color = '#dc2626'
-                    
-                    km_text = km_display
-                    
+                    km_color = var_color(km_display, km_val, THRESHOLDS['km'])
                     with c4:
                         st.markdown(f"""
-                            <div style="background: #f8fafc; padding: 1rem; border-radius: 8px; text-align: center;">
-                                <div style="font-size: 1rem; color: #64748b; margin-bottom: 0.25rem;">📏 Tổng km</div>
-                                <div style="font-size: 1.5rem; color: {km_color}; font-weight: 800;">{km_text}</div>
+                            <div class="stat-box" style="border-bottom: 2px solid {km_color};">
+                                <div class="info-label">📏 Tổng km</div>
+                                <div class="info-val" style="color: {km_color};">{km_display}</div>
                             </div>
                         """, unsafe_allow_html=True)
                     
-                    # Tổng giờ
+                    # Gio
                     gio_display = str(student.get('Tổng giờ', '0'))
                     gio_val = parse_value(gio_display)
-                    
-                    if "(Đủ)" in gio_display:
-                        gio_color = '#166534' # Green
-                    elif "(Còn" in gio_display:
-                        gio_color = '#dc2626' # Red
-                    elif gio_val >= THRESHOLDS['gio']:
-                        gio_color = '#166534'
-                    else:
-                        gio_color = '#dc2626'
-                    
-                    gio_text = gio_display
-                    
+                    gio_color = var_color(gio_display, gio_val, THRESHOLDS['gio'])
                     with c5:
                         st.markdown(f"""
-                            <div style="background: #f8fafc; padding: 1rem; border-radius: 8px; text-align: center;">
-                                <div style="font-size: 1rem; color: #64748b; margin-bottom: 0.25rem;">⏱️ Tổng giờ</div>
-                                <div style="font-size: 1.5rem; color: {gio_color}; font-weight: 800;">{gio_text}</div>
+                            <div class="stat-box" style="border-bottom: 2px solid {gio_color};">
+                                <div class="info-label">⏱️ Tổng giờ</div>
+                                <div class="info-val" style="color: {gio_color};">{gio_display}</div>
                             </div>
                         """, unsafe_allow_html=True)
                     
-                    # Giờ đêm
+                    # Dem
                     dem_display = str(student.get('Đêm', '0'))
                     dem_val = parse_value(dem_display)
-                    
-                    if "(Đủ)" in dem_display:
-                        dem_color = '#166534' # Green
-                    elif "(Còn" in dem_display:
-                        dem_color = '#dc2626' # Red
-                    elif dem_val >= THRESHOLDS['dem']:
-                        dem_color = '#166534'
-                    else:
-                        dem_color = '#dc2626'
-                        
-                    dem_text = dem_display
-                    
+                    dem_color = var_color(dem_display, dem_val, THRESHOLDS['dem'])
                     with c6:
                         st.markdown(f"""
-                            <div style="background: #f8fafc; padding: 1rem; border-radius: 8px; text-align: center;">
-                                <div style="font-size: 1rem; color: #64748b; margin-bottom: 0.25rem;">🌙 Giờ đêm</div>
-                                <div style="font-size: 1.5rem; color: {dem_color}; font-weight: 800;">{dem_text}</div>
+                            <div class="stat-box" style="border-bottom: 2px solid {dem_color};">
+                                <div class="info-label">🌙 Giờ đêm</div>
+                                <div class="info-val" style="color: {dem_color};">{dem_display}</div>
                             </div>
                         """, unsafe_allow_html=True)
                     
-                    # Giờ STĐ
+                    # STD
                     std_display = str(student.get('STĐ', '0'))
-                    if "(Đủ)" in std_display:
-                        std_color = '#166534'
-                        std_bg = '#dcfce7'
-                    elif "(Còn" in std_display:
-                        std_color = '#dc2626'
-                        std_bg = '#fee2e2'
-                    else:
-                        std_val = parse_value(std_display)
-                        std_color = '#166534' if std_val > 0 else '#dc2626'
-                        std_bg = '#dcfce7' if std_val > 0 else '#fee2e2'
-                        
+                    std_color = var_color(std_display, parse_value(std_display), 0.1) # Must be > 0
+                    if std_display in ["None", "", "N/A"]: std_display = "0"
                     with c7:
                         st.markdown(f"""
-                            <div style="background: {std_bg}; padding: 1rem; border-radius: 8px; text-align: center;">
-                                <div style="font-size: 1rem; color: {std_color}; margin-bottom: 0.25rem;">🚗 Giờ STĐ</div>
-                                <div style="font-size: 1.5rem; color: {std_color}; font-weight: 800;">{std_display if std_display else '0'}</div>
+                            <div class="stat-box" style="border-bottom: 2px solid {std_color};">
+                                <div class="info-label">🚗 Giờ STĐ</div>
+                                <div class="info-val" style="color: {std_color};">{std_display}</div>
                             </div>
                         """, unsafe_allow_html=True)
                 
-                st.markdown("<hr style='margin: 1.5rem 0; border: 2px solid #e2e8f0;'>", unsafe_allow_html=True)
-        
-        st.markdown("</div>", unsafe_allow_html=True)
+                st.markdown('</div>', unsafe_allow_html=True)
     
     # No results message
     elif not st.session_state.dat_search_results and not search_clicked:
         st.markdown("""
-            <div style="text-align: center; padding: 4rem; color: #64748b;">
-                <div style="font-size: 4rem; margin-bottom: 1rem;">🔍</div>
-                <div style="font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem;">Nhập thông tin để tra cứu</div>
-                <div style="font-size: 1.25rem;">Nhập CCCD hoặc Tên học viên và nhấn TÌM KIẾM</div>
+            <div style="text-align: center; padding: 4rem; color: var(--text-muted);">
+                <div style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;">🔍</div>
+                <div style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-main);">Chào mừng đến với hệ thống Tra cứu DAT</div>
+                <div style="font-size: 1rem;">Nhập CCCD hoặc Tên học viên để tiến hành kiểm tra dữ liệu từ Tổng Cục Đường Bộ.</div>
             </div>
         """, unsafe_allow_html=True)
 
