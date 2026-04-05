@@ -1,13 +1,13 @@
-streamlit==1.34.0
-pandas>=2.0.0, <3.0.0
-numpy>=1.26.0
-plotly==5.22.0
-requests==2.32.2
-Pillow==10.3.0
-selenium==4.21.0
-webdriver-manager==4.0.1
-openpyxl==3.1.2
-xlrd==2.0.1
-python-dotenv==1.0.1
-extra-streamlit-components==0.1.71
-opencv-python-headless==4.9.0.80
+streamlit
+pandas
+numpy
+plotly
+requests
+Pillow
+selenium
+webdriver-manager
+openpyxl
+xlrd
+python-dotenv
+extra-streamlit-components
+opencv-python-headless
