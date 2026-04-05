@@ -103,40 +103,40 @@ def show_auth_page():
             remember = st.checkbox("Ghi nhớ đăng nhập", value=True)
             submit = st.form_submit_button("ĐĂNG NHẬP")
             
-            if submit:
-                if not username or not password:
-                    st.error("Vui lòng nhập đầy đủ thông tin")
-                else:
-                    success, user, msg = authenticate_user(username, password)
-                    if success:
-                        device_id = get_device_id()
-                        allowed, conflict = handle_device_check(user['id'], device_id)
-                        
-                        if not allowed:
-                            st.warning(f"⚠️ Cảnh báo: Tài khoản đang được đăng nhập trên thiết bị khác ({conflict['existing_device']}).")
-                            if st.button("Đăng xuất thiết bị kia và đăng nhập tại đây"):
-                                register_user_device(user['id'], device_id)
-                                st.session_state.user_id = user['id']
-                                st.session_state.username = user['username']
-                                st.session_state.user_role = user['role']
-                                st.rerun()
-                        else:
+        if submit:
+            if not username or not password:
+                st.error("Vui lòng nhập đầy đủ thông tin")
+            else:
+                success, user, msg = authenticate_user(username, password)
+                if success:
+                    device_id = get_device_id()
+                    allowed, conflict = handle_device_check(user['id'], device_id)
+                    
+                    if not allowed:
+                        st.warning(f"⚠️ Cảnh báo: Tài khoản đang được đăng nhập trên thiết bị khác ({conflict['existing_device']}).")
+                        if st.button("Đăng xuất thiết bị kia và đăng nhập tại đây", key="force_login_btn"):
                             register_user_device(user['id'], device_id)
                             st.session_state.user_id = user['id']
                             st.session_state.username = user['username']
                             st.session_state.user_role = user['role']
-                            
-                            # Handle "Remember Me" (Cookie)
-                            if remember:
-                                from db_utils import set_remember_token
-                                token, expiry = set_remember_token(user['id'])
-                                st.session_state.cookie_manager.set('remember_token', token, expires_at=expiry)
-                            
-                            st.success(msg)
-                            time.sleep(0.5)
                             st.rerun()
                     else:
-                        st.error(msg)
+                        register_user_device(user['id'], device_id)
+                        st.session_state.user_id = user['id']
+                        st.session_state.username = user['username']
+                        st.session_state.user_role = user['role']
+                        
+                        # Handle "Remember Me" (Cookie)
+                        if remember:
+                            from db_utils import set_remember_token
+                            token, expiry = set_remember_token(user['id'])
+                            st.session_state.cookie_manager.set('remember_token', token, expires_at=expiry)
+                        
+                        st.success(msg)
+                        time.sleep(0.5)
+                        st.rerun()
+                else:
+                    st.error(msg)
                         
     with auth_tab2:
         st.info("💡 Tài khoản mới cần được Admin phê duyệt trước khi có thể sử dụng.")
@@ -151,17 +151,17 @@ def show_auth_page():
             
             reg_submit = st.form_submit_button("GỬI YÊU CẦU ĐĂNG KÝ")
             
-            if reg_submit:
-                if not all([new_user, new_pass, full_name, cccd, phone]):
-                    st.error("Vui lòng điền các trường bắt buộc (*)")
-                elif new_pass != confirm_pass:
-                    st.error("Mật khẩu xác nhận không khớp")
+        if reg_submit:
+            if not all([new_user, new_pass, full_name, cccd, phone]):
+                st.error("Vui lòng điền các trường bắt buộc (*)")
+            elif new_pass != confirm_pass:
+                st.error("Mật khẩu xác nhận không khớp")
+            else:
+                reg_success, reg_msg = register_user(new_user, new_pass, full_name, phone, email, cccd)
+                if reg_success:
+                    st.success(reg_msg)
                 else:
-                    reg_success, reg_msg = register_user(new_user, new_pass, full_name, phone, email, cccd)
-                    if reg_success:
-                        st.success(reg_msg)
-                    else:
-                        st.error(reg_msg)
+                    st.error(reg_msg)
     
     st.stop()
 
@@ -1253,13 +1253,26 @@ with tab0:
                         width="medium"  # Medium để tự động điều chỉnh theo nội dung
                     )
             
+            # Áp dụng phân trang (Pagination)
+            if 'student_page' not in st.session_state: st.session_state.student_page = 0
+            page_size = 50
+            total_pages = max(1, (len(df_to_show) + page_size - 1) // page_size)
+            
+            c_p1, c_p2, c_p3 = st.columns([1, 2, 1])
+            with c_p2:
+                page_input = st.number_input(f"Trang (1-{total_pages})", min_value=1, max_value=total_pages, value=st.session_state.student_page + 1)
+                st.session_state.student_page = page_input - 1
+            
+            df_page, start_idx, end_idx = paginate_dataframe(df_to_show, page_size, st.session_state.student_page)
+            st.caption(f"Hiển thị {start_idx + 1} - {end_idx} trong tổng số {len(df_to_show)} học viên.")
+            
             # Hiển thị với data_editor để cho phép chỉnh sửa cột Thầy và chọn xóa - full màn hình
             edited_df = st.data_editor(
-                df_to_show,
+                df_page,
                 column_config=column_config,
                 use_container_width=True,
                 height='stretch',  # Kéo dãn full màn hình
-                key="student_table_editor"
+                key=f"student_table_editor_{st.session_state.student_page}"
             )
             
             # JavaScript tối ưu để xử lý Enter trong cột "Thầy"
@@ -1309,28 +1322,26 @@ var o=new MutationObserver(function(){setTimeout(s,200)});o.observe(document.bod
             
             # Cập nhật lại session_state nếu có thay đổi (trừ cột 🗑️)
             df_without_delete = edited_df.drop(columns=['🗑️']) if '🗑️' in edited_df.columns else edited_df
-            df_to_show_without_delete = df_to_show.drop(columns=['🗑️']) if '🗑️' in df_to_show.columns else df_to_show
+            df_to_show_without_delete = df_page.drop(columns=['🗑️']) if '🗑️' in df_page.columns else df_page
             
             # So sánh dữ liệu cũ và mới để phát hiện thay đổi
             old_table_str = str([dict(row) for _, row in df_to_show_without_delete.iterrows()])
             new_table_str = str([dict(row) for _, row in df_without_delete.iterrows()])
             
             if old_table_str != new_table_str:
-                # Cập nhật tất cả dữ liệu từ edited_df về session_state
-                updated_table = []
+                # Cập nhật thay đổi vào session_state (chỉ cập nhật những row đang hiển thị trên trang này)
                 for idx, row in df_without_delete.iterrows():
                     row_dict = {}
                     for col in df_without_delete.columns:
                         if col != '🗑️':
                             value = row[col]
                             row_dict[col] = str(value).strip() if pd.notna(value) else ''
-                    updated_table.append(row_dict)
-                
-                # Cập nhật session_state
-                st.session_state.student_table = updated_table
+                    if idx < len(st.session_state.student_table):
+                        st.session_state.student_table[idx].update(row_dict)
                 
                 # Tự động lưu ngay lập tức và cập nhật Excel
                 save_student_table()
+                st.toast("✅ Đã lưu thay đổi", icon="💾")
             
             st.markdown("---")
             
@@ -1832,14 +1843,26 @@ var o=new MutationObserver(function(){setTimeout(s,200)});o.observe(document.bod
                 'Trạng thái': st.column_config.TextColumn('Trạng thái', disabled=True, width="medium")
             }
             
+            # Áp dụng phân trang (Pagination)
+            if 'dat_page' not in st.session_state: st.session_state.dat_page = 0
+            page_size = 50
+            total_pages = max(1, (len(df_dat) + page_size - 1) // page_size)
+            
+            c_p1, c_p2, c_p3 = st.columns([1, 2, 1])
+            with c_p2:
+                page_input = st.number_input(f"Trang DAT (1-{total_pages})", min_value=1, max_value=total_pages, value=st.session_state.dat_page + 1)
+                st.session_state.dat_page = page_input - 1
+            
+            df_page, start_idx, end_idx = paginate_dataframe(df_dat, page_size, st.session_state.dat_page)
+            st.caption(f"Hiển thị {start_idx + 1} - {end_idx} trong tổng số {len(df_dat)} dòng DAT.")
+            
             # Hiển thị với data_editor
             edited_df = st.data_editor(
-                df_dat,
+                df_page,
                 column_config=column_config,
                 use_container_width=True,
-                num_rows="dynamic",
                 height=400,
-                key="dat_table_editor"
+                key=f"dat_table_editor_{st.session_state.dat_page}"
             )
             
             # Xử lý xóa các dòng khi người dùng check vào ô 🗑️
@@ -1859,11 +1882,9 @@ var o=new MutationObserver(function(){setTimeout(s,200)});o.observe(document.bod
             
             # Cập nhật từ data_editor (bỏ qua cột 🗑️)
             if not edited_df.empty:
-                # Loại bỏ cột checkbox trước khi xử lý
                 df_without_checkbox = edited_df.drop(columns=['🗑️']) if '🗑️' in edited_df.columns else edited_df
                 
-                updated_table = []
-                for _, row in df_without_checkbox.iterrows():
+                for idx, row in df_without_checkbox.iterrows():
                     row_dict = {}
                     for col in required_columns:
                         value = row.get(col, '')
@@ -1876,16 +1897,14 @@ var o=new MutationObserver(function(){setTimeout(s,200)});o.observe(document.bod
                     dem = row_dict.get('Đêm', '')
                     row_dict['Trạng thái'] = check_trang_thai_dat(khoa, tong_km, tong_gio, dem)
                     
-                    updated_table.append(row_dict)
+                    if idx < len(st.session_state.dat_table):
+                        st.session_state.dat_table[idx].update(row_dict)
                 
-                # Loại bỏ trùng lặp ngay sau khi cập nhật từ data_editor
-                updated_table = deduplicate_dat_table(updated_table)
-                
-                # Cập nhật STT
-                for i, row in enumerate(updated_table):
-                    row['STT'] = i + 1
-                
-                st.session_state.dat_table = updated_table
+                # Cleanup session_state.dat_table STT and run deduplication
+                st.session_state.dat_table = deduplicate_dat_table(st.session_state.dat_table)
+                for i, r in enumerate(st.session_state.dat_table):
+                    r['STT'] = i + 1
+                    
                 save_dat_table()
         else:
             st.info("Chưa có dữ liệu. Vui lòng thêm dữ liệu từ Sheet 1.")
