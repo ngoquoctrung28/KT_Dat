@@ -291,23 +291,28 @@ def disable_user(user_id: int) -> bool:
         return False
 
 
-def get_all_users(status: Optional[str] = None) -> List[Dict]:
-    """Get all users or filter by status"""
+def get_all_users(status: Optional[str] = None, exclude_status: Optional[str] = None) -> List[Dict]:
+    """Get all users with flexible filtering"""
     try:
         conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
         
-        if status:
-            cursor.execute('''
-                SELECT id, username, full_name, phone, email, role, status, device_id, created_at
-                FROM users WHERE status = ? ORDER BY created_at DESC
-            ''', (status,))
-        else:
-            cursor.execute('''
-                SELECT id, username, full_name, phone, email, role, status, device_id, created_at
-                FROM users ORDER BY created_at DESC
-            ''')
+        query = '''
+            SELECT id, username, full_name, phone, email, role, status, device_id, last_activity, created_at, cccd
+            FROM users
+        '''
+        params = []
         
+        if status:
+            query += " WHERE status = ?"
+            params.append(status)
+        elif exclude_status:
+            query += " WHERE status != ?"
+            params.append(exclude_status)
+            
+        query += " ORDER BY created_at DESC"
+        
+        cursor.execute(query, params)
         rows = cursor.fetchall()
         conn.close()
         
@@ -322,22 +327,25 @@ def get_all_users(status: Optional[str] = None) -> List[Dict]:
                 'role': row[5],
                 'status': row[6],
                 'device_id': row[7],
-                'created_at': row[8]
+                'last_activity': row[8],
+                'created_at': row[9],
+                'cccd': row[10]
             })
         
         return users
     except Exception as e:
+        print(f"Error in get_all_users: {e}")
         return []
 
 
 def get_pending_users() -> List[Dict]:
     """Get all pending users waiting for approval"""
-    return get_all_users('pending')
+    return get_all_users(status='pending')
 
 
 def get_active_users() -> List[Dict]:
     """Get all active users"""
-    return get_all_users('active')
+    return get_all_users(status='active')
 
 
 def update_user(user_id: int, **kwargs) -> bool:
@@ -766,54 +774,6 @@ def save_dat_entry(cccd: str, name: str, student_code: str, course: str, course_
         print(f"Error saving DAT entry: {e}")
         return False
 
-def get_all_users() -> List[Dict]:
-    """Get all users except the ones with 'pending' status"""
-    try:
-        conn = sqlite3.connect(DB_PATH)
-        cursor = conn.cursor()
-        cursor.execute('''
-            SELECT id, username, full_name, phone, email, role, status, device_id, last_activity, created_at, cccd
-            FROM users WHERE status != 'pending' ORDER BY created_at DESC
-        ''')
-        rows = cursor.fetchall()
-        conn.close()
-        
-        users = []
-        for row in rows:
-            users.append({
-                'id': row[0], 'username': row[1], 'full_name': row[2],
-                'phone': row[3], 'email': row[4], 'role': row[5],
-                'status': row[6], 'device_id': row[7],
-                'last_activity': row[8], 'created_at': row[9],
-                'cccd': row[10]
-            })
-        return users
-    except:
-        return []
-
-def get_pending_users() -> List[Dict]:
-    """Get all users with 'pending' status"""
-    try:
-        conn = sqlite3.connect(DB_PATH)
-        cursor = conn.cursor()
-        cursor.execute('''
-            SELECT id, username, full_name, phone, email, role, status, created_at, cccd
-            FROM users WHERE status = 'pending' ORDER BY created_at DESC
-        ''')
-        rows = cursor.fetchall()
-        conn.close()
-        
-        users = []
-        for row in rows:
-            users.append({
-                'id': row[0], 'username': row[1], 'full_name': row[2],
-                'phone': row[3], 'email': row[4], 'role': row[5],
-                'status': row[6], 'created_at': row[7],
-                'cccd': row[8]
-            })
-        return users
-    except:
-        return []
 
 def update_user_role_status(user_id: int, role: str = None, status: str = None) -> bool:
     """Update user role or status"""

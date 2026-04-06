@@ -12,3 +12,4 @@ python-dotenv
 extra-streamlit-components
 opencv-python-headless
 beautifulsoup4
+xlsxwriter

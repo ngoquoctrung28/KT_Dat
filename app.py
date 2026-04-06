@@ -161,7 +161,7 @@ def show_user_management():
     mgt_tab1, mgt_tab2, mgt_tab3 = st.tabs(["✅ Đang hoạt động", "⏳ Chờ duyệt", "⚠️ Cảnh báo & Thông báo"])
     
     with mgt_tab1:
-        users = get_all_users()
+        users = get_all_users(exclude_status='pending')
         if not users:
             st.info("Chưa có người dùng nào hoạt động.")
         else:
@@ -191,6 +191,20 @@ def show_user_management():
                         if update_user_role_status(user_data['id'], status=new_status):
                             st.success("Đã cập nhật trạng thái!")
                             st.rerun()
+                
+                # Nút xóa tài khoản - CHỈ ADMIN CÓ QUYỀN XÓA
+                st.markdown("<br>", unsafe_allow_html=True)
+                if st.button("🗑️ XÓA VĨNH VIỄN TÀI KHOẢN", type="secondary", use_container_width=True):
+                    if user_data['role'] == 'admin' and user_data['username'] == 'admin':
+                        st.error("Không thể xóa tài khoản Admin hệ thống!")
+                    else:
+                        from db_utils import delete_user
+                        if delete_user(user_data['id']):
+                            st.success(f"Đã xóa vĩnh viễn tài khoản {user_data['username']}")
+                            time.sleep(1)
+                            st.rerun()
+                        else:
+                            st.error("Lỗi khi xóa tài khoản!")
 
     with mgt_tab2:
         pending = get_pending_users()
@@ -205,11 +219,14 @@ def show_user_management():
                         if update_user_role_status(p['id'], status='active'):
                             st.success(f"Đã duyệt tài khoản {p['username']}")
                             st.rerun()
-                    if p_col2.button("TỪ CHỐI", key=f"rej_{p['id']}"):
-                        # For simplicity, we just delete or lock the request
-                        if update_user_role_status(p['id'], status='locked'):
-                            st.error(f"Đã từ chối tài khoản {p['username']}")
+                    if p_col2.button("TỪ CHỐI & XÓA", key=f"rej_{p['id']}"):
+                        from db_utils import delete_user
+                        if delete_user(p['id']):
+                            st.success(f"Đã từ chối và xóa tài khoản {p['username']} để giải phóng bộ nhớ.")
+                            time.sleep(1)
                             st.rerun()
+                        else:
+                            st.error("Lỗi khi xóa yêu cầu!")
 
     with mgt_tab3:
         notifs = get_notifications()
@@ -1462,25 +1479,31 @@ var o=new MutationObserver(function(){setTimeout(s,200)});o.observe(document.bod
             
             with col_exp1:
                 file_data_excel = export_to_excel(export_df, f"bang_thong_tin_{datetime.now().strftime('%Y%m%d_%H%M%S')}")
-                # Tự động sao lưu dữ liệu xuất
-                save_exported_data(export_df, 'excel')
-                st.download_button(
-                    label="Tải file Excel (.xlsx)",
-                    data=file_data_excel,
-                    file_name=f"bang_thong_tin_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
-                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                )
+                if file_data_excel:
+                    # Tự động sao lưu dữ liệu xuất
+                    save_exported_data(export_df, 'excel')
+                    st.download_button(
+                        label="Tải file Excel (.xlsx)",
+                        data=file_data_excel,
+                        file_name=f"bang_thong_tin_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
+                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        use_container_width=True
+                    )
+                else:
+                    st.error("Không thể tạo file Excel. Vui lòng kiểm tra dữ liệu.")
             
             with col_exp2:
                 file_data_csv = export_to_csv(export_df)
-                # Tự động sao lưu dữ liệu xuất
-                save_exported_data(export_df, 'csv')
-                st.download_button(
-                    label="Tải file CSV (.csv)",
-                    data=file_data_csv,
-                    file_name=f"bang_thong_tin_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
-                    mime="text/csv"
-                )
+                if file_data_csv:
+                    # Tự động sao lưu dữ liệu xuất
+                    save_exported_data(export_df, 'csv')
+                    st.download_button(
+                        label="Tải file CSV (.csv)",
+                        data=file_data_csv,
+                        file_name=f"bang_thong_tin_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
+                        mime="text/csv",
+                        use_container_width=True
+                    )
         else:
             st.info("Bảng trống. Hãy thêm dòng mới để bắt đầu!")
         
