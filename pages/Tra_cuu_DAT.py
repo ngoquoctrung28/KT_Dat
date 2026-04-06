@@ -34,7 +34,7 @@ def check_persistent_login_user():
             st.session_state.user_id = user['id']
             st.session_state.username = user['username']
             st.session_state.user_role = user['role']
-            register_user_device(user['id'], get_device_id())
+            register_user_device(user['id'])
             st.rerun()
 
 # Standard imports are enough when running as a Streamlit page from root

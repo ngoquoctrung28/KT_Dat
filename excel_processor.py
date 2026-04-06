@@ -138,6 +138,15 @@ def extract_dat_data_from_excel(file, student_table=None):
                     if any(p in col_lower for p in p_list):
                         mapping[key] = col_orig
                         break
+        # Thử khớp tương đối (nếu chưa có mapping)
+        for key, p_list in patterns.items():
+            if key not in mapping:
+                for col_lower, col_orig in df_cols_lower.items():
+                    # Nếu tên cột chứa một trong các keyword quan trọng
+                    if any(p in col_lower for p in p_list):
+                        mapping[key] = col_orig
+                        break
+
 
         # AI Mapping (giữ nguyên)
         client = get_openai_client()
@@ -690,3 +699,74 @@ def export_combined_report_excel(tables_dict, report_date=None, khoa_ghep=""):
         import traceback
         st.error(f"Lỗi khi xuất báo cáo tổng hợp: {e}\n{traceback.format_exc()}")
         return None
+def process_student_sheet(df):
+    """Xử lý DataFrame sheet Học viên và trả về danh sách dict chuẩn hóa."""
+    if df is None or df.empty: return []
+    df_cols_lower = {str(col).lower().strip(): col for col in df.columns}
+    patterns = {
+        'Họ và tên': ['họ và tên', 'ho va ten', 'tên học viên', 'tên hv', 'hoï vaø teän'],
+        'Ngày sinh': ['ngày sinh', 'ngay sinh', 'năm sinh', 'sinh năm', 'ngaøy sinh'],
+        'CCCD': ['cccd', 'cmnd', 'số cccd', 'số định danh', 'soá cccd'],
+        'Địa chỉ': ['địa chỉ', 'địa chỉ thường trú', 'nơi cư trú', 'trú quán', 'nôi cö truù'],
+        'Thầy': ['thầy', 'giáo viên', 'giao vien', 'hướng dẫn', 'giaùo vieân']
+    }
+    mapping = {}
+    for key, p_list in patterns.items():
+        for p in p_list:
+            if p in df_cols_lower:
+                mapping[key] = df_cols_lower[p]
+                break
+        if key not in mapping:
+            for col_lower, col_orig in df_cols_lower.items():
+                if any(p in col_lower for p in p_list):
+                    mapping[key] = col_orig
+                    break
+    results = []
+    for _, row in df.iterrows():
+        entry = {}
+        for target_key, source_col in mapping.items():
+            val = row.get(source_col)
+            if pd.notna(val): entry[target_key] = str(val).strip().replace('.0', '')
+            else: entry[target_key] = ''
+        if entry.get('CCCD') or entry.get('Họ và tên'): results.append(entry)
+    return results
+
+def process_dat_sheet(df):
+    """Xử lý DataFrame sheet DAT và trả về danh sách dict chuẩn hóa."""
+    if df is None or df.empty: return []
+    df_cols_lower = {str(col).lower().strip(): col for col in df.columns}
+    patterns = {
+        'Họ và tên': ['họ và tên', 'ho va ten', 'tên học viên', 'hoï vaø teän'],
+        'Mã học viên': ['mã học viên', 'ma hoc vien', 'mã hv', 'maõ hv'],
+        'CCCD': ['cccd', 'cmnd', 'số cccd', 'soá cccd'],
+        'Ngày sinh': ['ngày sinh', 'ngay sinh', 'ngaøy sinh'],
+        'Tổng km': ['tổng km', 'tong km', 'km', 'toång km'],
+        'Tổng giờ': ['tổng giờ', 'tong gio', 'giờ', 'toång giôø'],
+        'Đêm': ['đêm', 'dem', 'ñeâm'],
+        'Khóa': ['khóa', 'khoa', 'khóa học', 'khoùa']
+    }
+    mapping = {}
+    for key, p_list in patterns.items():
+        for p in p_list:
+            if p in df_cols_lower:
+                mapping[key] = df_cols_lower[p]
+                break
+        if key not in mapping:
+            for col_lower, col_orig in df_cols_lower.items():
+                if any(p in col_lower for p in p_list):
+                    mapping[key] = col_orig
+                    break
+    results = []
+    for _, row in df.iterrows():
+        entry = {}
+        for target_key, source_col in mapping.items():
+            val = row.get(source_col)
+            if pd.notna(val): entry[target_key] = str(val).strip().replace('.0', '')
+            else: entry[target_key] = ''
+        if entry.get('CCCD') or entry.get('Họ và tên'):
+            for num_col in ['Tổng km', 'Tổng giờ', 'Đêm']:
+                if num_col in entry:
+                    try: entry[num_col] = str(float(entry[num_col])).replace('.0', '')
+                    except: entry[num_col] = '0'
+            results.append(entry)
+    return results

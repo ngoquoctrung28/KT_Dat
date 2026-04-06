@@ -6,6 +6,7 @@ Handles session timeout, remember me, and device tracking
 import streamlit as st
 import datetime
 import hashlib
+import uuid
 from typing import Optional
 from db_utils import (
     update_last_activity, check_session_timeout as db_check_timeout,
@@ -20,21 +21,13 @@ ACTIVE_TIMEOUT_MINUTES = 30
 
 
 def get_device_id() -> str:
-    """Generate unique device ID from IP and UserAgent"""
-    try:
-        # Get headers if available (Streamlit 1.34+)
-        headers = getattr(st.context, "headers", {})
-        ip = headers.get("X-Forwarded-For", "127.0.0.1").split(',')[0]
-        ua = headers.get("User-Agent", "Streamlit")
-        
-        if 'device_id_internal' not in st.session_state:
-            # Create a semi-permanent ID for this session
-            device_string = f"{ip}_{ua}"
-            st.session_state.device_id_internal = hashlib.sha256(device_string.encode()).hexdigest()[:16]
-        
-        return st.session_state.device_id_internal
-    except:
-        return "unknown_device"
+    """Generate unique session ID for this specific tab/instance"""
+    if 'device_id_internal' not in st.session_state:
+        # Use a random UUID for each new Streamlit session state (tab/page load)
+        # This treats each tab as a unique "device/session" instance
+        st.session_state.device_id_internal = str(uuid.uuid4())[:16]
+    
+    return st.session_state.device_id_internal
 
 
 def update_user_activity():
@@ -119,11 +112,11 @@ def clear_remember_me(user_id: int):
 
 def handle_device_check(user_id: int, device_id: str) -> tuple[bool, Optional[dict]]:
     """
-    Check device and handle conflicts.
-    NOTE: Currently disabled as per user request to allow multi-device usage.
-    Returns: (True, None) always.
+    Check if the current session ID matches the one stored in the DB for this user.
+    If not, it means another session (tab/device) has logged in since.
     """
-    return True, None
+    from db_utils import check_device
+    return check_device(user_id, device_id)
 
 
 def register_user_device(user_id: int, ip: str = "", user_agent: str = ""):
@@ -173,5 +166,17 @@ def session_monitor():
             st.warning("⏱️ Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.")
             st.stop()
         
-        # 2. Update last activity
+        # 2. Check for multi-session conflict (One Account, One Session)
+        current_user_id = st.session_state.user_id
+        current_device_id = get_device_id()
+        is_allowed, conflict_info = handle_device_check(current_user_id, current_device_id)
+        
+        if not is_allowed:
+            # Security Alert: Account taken over by another session
+            force_logout()
+            st.error("⚠️ Cảnh báo Bảo mật: Tài khoản của bạn đang được sử dụng ở một trình duyệt hoặc thiết bị khác.")
+            st.info("Để bảo vệ tài khoản, phiên làm việc này đã bị dừng. Vui lòng đăng nhập lại nếu bạn muốn tiếp tục tra cứu tại đây.")
+            st.stop()
+        
+        # 3. Update last activity
         update_user_activity()

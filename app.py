@@ -164,8 +164,7 @@ def check_persistent_login():
             st.session_state.user_id = user['id']
             st.session_state.username = user['username']
             st.session_state.user_role = user['role']
-            # Re-register device
-            register_user_device(user['id'], get_device_id())
+            register_user_device(user['id'])
             st.rerun()
 def show_auth_page():
     # Auto-login check at start of auth page
@@ -195,8 +194,7 @@ def show_auth_page():
             else:
                 success, user, msg = authenticate_user(username, password)
                 if success:
-                    device_id = get_device_id()
-                    register_user_device(user['id'], device_id)
+                    register_user_device(user['id'])
                     st.session_state.user_id = user['id']
                     st.session_state.username = user['username']
                     st.session_state.user_role = user['role']
@@ -715,6 +713,9 @@ setup_page_config()
 apply_custom_styles()
 init_session_state()
 
+# Monitor session and device conflicts
+session_monitor()
+
 # --- LOGIN GATE ---
 if not st.session_state.get('user_id'):
     show_auth_page()
@@ -755,31 +756,20 @@ with st.sidebar:
     
     if uploaded_files:
         for uploaded_file in uploaded_files:
-            if uploaded_file.name not in st.session_state.dataframes:
-                with st.spinner(f"Đang đọc file {uploaded_file.name}..."):
-                    try:
-                        file_bytes = uploaded_file.read()
-                        save_path = save_file_to_disk(file_bytes, uploaded_file.name)
-                        if save_path:
-                            sheets = load_excel_file(save_path)
-                            if sheets:
-                                st.session_state.dataframes[uploaded_file.name] = sheets
-                                
-                                # Tự động tổng hợp dữ liệu ngay sau khi upload
-                                st.session_state.combined_df = combine_dataframes(
-                                    st.session_state.dataframes, 
-                                    existing_df=st.session_state.combined_df
-                                )
-                                if st.session_state.combined_df is not None:
-                                    save_combined_df(st.session_state.combined_df)
-                                    
-                                # Tự động đồng bộ lên Cloud nếu được bật
-                                check_and_auto_sync()
-                                
-                                st.success(f"✅ Đã tải và đồng bộ hệ thống: {uploaded_file.name}")
-                                st.rerun()
-                    except Exception as e:
-                        st.error(f"Lỗi khi tải file {uploaded_file.name}: {e}")
+            with st.spinner(f"Đang đồng bộ file {uploaded_file.name}..."):
+                try:
+                    file_bytes = uploaded_file.read()
+                    success, msg = process_excel_bytes_to_state(file_bytes, uploaded_file.name)
+                    if success:
+                        st.success(msg)
+                        # Cập nhật kết hợp dữ liệu nếu cần hiển thị (Sử dụng SQLite mới nhất)
+                        st.session_state.student_table = load_student_table()
+                        st.session_state.dat_table = load_dat_table()
+                        st.rerun()
+                    else:
+                        st.error(msg)
+                except Exception as e:
+                    st.error(f"Lỗi khi xử lý file {uploaded_file.name}: {e}")
 
     # Hiển thị danh sách file đã tải
     with st.expander("📋 Danh sách file đã tải", expanded=False):

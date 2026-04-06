@@ -63,7 +63,7 @@ def init_session_state():
     # Load data from disk ONLY once at startup
     if 'data_loaded' not in st.session_state:
         import db_utils
-        from data_manager import load_initial_data, migrate_json_to_sqlite
+        from data_manager import load_initial_data, migrate_json_to_sqlite, sync_from_du_lieu_folder
         
         # 1. Initialize Database
         db_utils.init_database()
@@ -71,8 +71,12 @@ def init_session_state():
         # 2. Run Migration (only once if DB is empty)
         migrate_json_to_sqlite()
         
-        # 3. Load data
+        # 3. Load data from persistent storage
         load_initial_data()
+        
+        # 4. Auto-sync from 'Dữ liệu' folder (Git-based data)
+        sync_from_du_lieu_folder()
+        
         st.session_state.data_loaded = True
 
 def setup_page_config():

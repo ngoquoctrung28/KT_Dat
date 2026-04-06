@@ -5,10 +5,24 @@ import streamlit as st
 import db_utils
 from datetime import datetime
 import time
+import io
+import re
 
-# Directory Constants
-UPLOADED_FILES_DIR = "uploaded_files"
-BACKUP_DIR = "backup_data"
+# Directory Constants - Using Render Persistent Disk if available
+RENDER_DATA_PATH = "/data"
+IS_RENDER = os.path.exists(RENDER_DATA_PATH) and os.access(RENDER_DATA_PATH, os.W_OK)
+
+def get_persist_path(dir_name):
+    """Return path in /data if on Render, otherwise local."""
+    if IS_RENDER:
+        return os.path.join(RENDER_DATA_PATH, dir_name)
+    return dir_name
+
+UPLOADED_FILES_DIR = get_persist_path("uploaded_files")
+BACKUP_DIR = get_persist_path("backup_data")
+DU_LIEU_DIR = "Dữ liệu"  # Source folder for Git-synchronized data
+
+# Existing files redirected to persistent storage
 STUDENT_TABLE_FILE = os.path.join(BACKUP_DIR, "student_table.json")
 DAT_TABLE_FILE = os.path.join(BACKUP_DIR, "dat_table.json")
 DAT_DELETED_KEYS_FILE = os.path.join(BACKUP_DIR, "dat_deleted_keys.json")
@@ -24,13 +38,70 @@ COMBINED_DF_DIR = os.path.join(BACKUP_DIR, "combined_data")
 EXPORTED_DATA_DIR = os.path.join(BACKUP_DIR, "exported_data")
 DAT_DATA_DIR = os.path.join(BACKUP_DIR, "dat_data")
 KHOA_SESSIONS_DIR = os.path.join(BACKUP_DIR, "khoa_sessions")
+IMPORT_LOG_FILE = os.path.join(BACKUP_DIR, "import_history.json")
 
 def ensure_dirs():
     """Ensures all necessary directories exist."""
     dirs = [UPLOADED_FILES_DIR, BACKUP_DIR, COMBINED_DF_DIR, EXPORTED_DATA_DIR, DAT_DATA_DIR, KHOA_SESSIONS_DIR]
+    if os.path.exists(DU_LIEU_DIR):
+        dirs.append(DU_LIEU_DIR)
+        
     for d in dirs:
-        if not os.path.exists(d):
-            os.makedirs(d)
+        try:
+            if not os.path.exists(d):
+                os.makedirs(d, exist_ok=True)
+        except: pass
+
+def sync_from_du_lieu_folder():
+    """
+    Tự động quét thư mục 'Dữ liệu' và nhập các file Excel vào hệ thống.
+    Sử dụng cơ chế xử lý bộ nhớ đệm để tiết kiệm dung lượng.
+    """
+    if not os.path.exists(DU_LIEU_DIR):
+        return False, "Thư mục 'Dữ liệu' không tồn tại"
+
+    # Lấy danh sách lịch sử đã import
+    import_history = []
+    if os.path.exists(IMPORT_LOG_FILE):
+        try:
+            with open(IMPORT_LOG_FILE, 'r', encoding='utf-8') as f:
+                import_history = json.load(f)
+        except: pass
+
+    files = [f for f in os.listdir(DU_LIEU_DIR) if f.lower().endswith(('.xls', '.xlsx'))]
+    if not files:
+        return False, "Không tìm thấy file Excel trong thư mục 'Dữ liệu'"
+
+    imported_count = 0
+    for filename in files:
+        file_path = os.path.join(DU_LIEU_DIR, filename)
+        file_size = os.path.getsize(file_path)
+        file_key = f"{filename}_{file_size}"
+        
+        if file_key in import_history:
+            continue
+
+        try:
+            with open(file_path, 'rb') as f:
+                file_bytes = f.read()
+                success, msg = process_excel_bytes_to_state(file_bytes, filename)
+                if success:
+                    import_history.append(file_key)
+                    imported_count += 1
+        except Exception as e:
+            print(f"Lỗi khi tự động import {filename}: {e}")
+
+    # Lưu lại lịch sử
+    ensure_dirs()
+    try:
+        with open(IMPORT_LOG_FILE, 'w', encoding='utf-8') as f:
+            json.dump(import_history, f, ensure_ascii=False, indent=2)
+    except: pass
+
+    if imported_count > 0:
+        return True, f"✅ Đã tự động cập nhật {imported_count} file từ thư mục 'Dữ liệu'"
+        
+    return False, "Không có file mới cần nhập"
 
 def get_column_width(data, column_name, min_width=10, max_width=50):
     """Calculates column width based on content."""
@@ -423,12 +494,15 @@ def save_file_to_disk(file_bytes, filename):
         return path
     except: return None
 
-def load_excel_file(file):
+def load_excel_file(file, filename=None):
     """Đọc file Excel với khả năng nhận diện header thông minh cho từng sheet."""
     try:
         # Sử dụng engine phù hợp
-        # Sử dụng engine phù hợp - kiểm tra name nếu có, nếu không thì mặc định openpyxl cho BytesIO
-        filename = getattr(file, 'name', str(file)).lower()
+        if filename is None:
+            filename = getattr(file, 'name', str(file)).lower()
+        else:
+            filename = filename.lower()
+            
         engine = 'openpyxl' if filename.endswith('.xlsx') else 'xlrd'
         excel_file = pd.ExcelFile(file, engine=engine)
         
@@ -480,6 +554,7 @@ def clean_numeric_string(val):
     return s
 
 def combine_dataframes(dataframes_dict, existing_df=None):
+    """Kết hợp dữ liệu từ nhiều sheets/files thành một DataFrame duy nhất."""
     all_dfs = []
     
     # 1. Thêm dữ liệu cũ (nếu có)
@@ -488,12 +563,12 @@ def combine_dataframes(dataframes_dict, existing_df=None):
         
     # 2. Thêm dữ liệu mới từ dict
     for fn, sheets in dataframes_dict.items():
+        if not isinstance(sheets, dict): continue
         for sn, df in sheets.items():
-            # Kiểm tra xem sheet này đã có trong all_dfs chưa (dựa trên Nguồn_File và Sheet)
+            # Kiểm tra xem sheet này đã có trong all_dfs chưa
             already_exists = False
             if existing_df is not None and not existing_df.empty:
                 if 'Nguồn_File' in existing_df.columns and 'Sheet' in existing_df.columns:
-                    # Kiểm tra nhanh xem đã có cặp (fn, sn) chưa
                     if ((existing_df['Nguồn_File'] == fn) & (existing_df['Sheet'] == sn)).any():
                         already_exists = True
             
@@ -503,19 +578,78 @@ def combine_dataframes(dataframes_dict, existing_df=None):
                 df['Sheet'] = sn
                 all_dfs.append(df)
             
-    if not all_dfs: 
-        return None
-    
+    if not all_dfs: return None
     return pd.concat(all_dfs, ignore_index=True)
 
+def process_excel_bytes_to_state(file_bytes, filename):
+    """
+    Xử lý file Excel từ bộ nhớ (không lưu file vật lý lên disk).
+    Chiết xuất dữ liệu và đồng bộ trực tiếp vào session_state và SQLite.
+    """
+    try:
+        # 1. Đọc file từ memory
+        file_io = io.BytesIO(file_bytes)
+        from excel_processor import load_excel_file  # Import inside to avoid circular dependency
+        sheets_data = load_excel_file(file_io, filename=filename)
+        
+        if not sheets_data:
+            return False, "Không thể đọc dữ liệu từ file Excel."
+
+        # 2. Nhận diện và phân loại dữ liệu (Student vs DAT)
+        import_count = 0
+        
+        # Mẫu xác định sheet học viên
+        student_keywords = ['thông tin', 'học viên', 'hoc vien', 'danh sách', 'danh sach']
+        # Mẫu xác định sheet DAT
+        dat_keywords = ['dat', 'báo cáo dat', 'bao cao dat', 'km', 'giờ']
+
+        for sn, df in sheets_data.items():
+            sn_lower = sn.lower()
+            
+            # Xử lý sheet Thông tin học viên
+            if any(k in sn_lower for k in student_keywords) or 'cccd' in [c.lower() for c in df.columns]:
+                from excel_processor import process_student_sheet
+                students = process_student_sheet(df)
+                if students:
+                    # Merge vào session_state.student_table (Deduplicate by CCCD)
+                    existing_cccds = {s.get('CCCD') for s in st.session_state.student_table if s.get('CCCD')}
+                    for s in students:
+                        cccd = s.get('CCCD')
+                        if cccd and cccd not in existing_cccds:
+                            st.session_state.student_table.append(s)
+                            import_count += 1
+            
+            # Xử lý sheet DAT
+            if any(k in sn_lower for k in dat_keywords) or 'mã học viên' in [c.lower() for c in df.columns]:
+                from excel_processor import process_dat_sheet
+                dat_records = process_dat_sheet(df)
+                if dat_records:
+                    # Merge vào session_state.dat_table
+                    existing_keys = {f"{d.get('CCCD')}_{d.get('Khóa')}" for d in st.session_state.dat_table if d.get('CCCD')}
+                    for d in dat_records:
+                        key = f"{d.get('CCCD')}_{d.get('Khóa')}"
+                        if key not in existing_keys:
+                            st.session_state.dat_table.append(d)
+                            import_count += 1
+
+        # 3. Lưu vào SQLite để bền vững dữ liệu
+        if import_count > 0:
+            save_student_table()
+            save_dat_table()
+            return True, f"✅ Đã đồng bộ thành công {import_count} bản ghi từ file '{filename}'."
+            
+        return True, "✅ File đã được xử lý nhưng không có dữ liệu mới để thêm."
+    except Exception as e:
+        return False, f"❌ Lỗi xử lý file: {str(e)}"
+
+
 def save_combined_df(df):
-    """Lưu dataframe tổng hợp vào disk"""
+    """Lưu dataframe tổng hợp vào disk (Chỉ lưu nếu thực sự cần thiết để tiết kiệm bộ nhớ)"""
     if df is None or df.empty: return False
     try:
+        # Tối ưu: Chỉ lưu file cuối cùng, không lưu nhiều bản sao timestamp
         ensure_dirs()
-        # Lưu file với timestamp
-        ts = datetime.now().strftime('%Y%m%d_%H%M%S')
-        path = os.path.join(COMBINED_DF_DIR, f"combined_{ts}.xlsx")
+        path = os.path.join(BACKUP_DIR, "data_combined_latest.xlsx")
         df.to_excel(path, index=False)
         return True
     except: return False
