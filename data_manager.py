@@ -637,7 +637,6 @@ def process_excel_bytes_to_state(file_bytes, filename):
     try:
         # 1. Đọc file từ memory
         file_io = io.BytesIO(file_bytes)
-        from excel_processor import load_excel_file  # Import inside to avoid circular dependency
         sheets_data = load_excel_file(file_io, filename=filename)
         
         # 1.5 Nhận diện khóa từ tên file (Ví dụ: "BC 1 B01 K18.xls" -> "B01 K18")
