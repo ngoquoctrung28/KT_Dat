@@ -158,6 +158,27 @@ def init_database():
     conn.close()
 
 
+def clear_all_training_data() -> bool:
+    """Deletes all student training data (students, DAT, LT, Cabin)"""
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        
+        # We delete from students - cascaded deletes should handle records if FK is ON
+        # But we'll be explicit for reliability
+        cursor.execute("DELETE FROM dat_records")
+        cursor.execute("DELETE FROM lt_records")
+        cursor.execute("DELETE FROM cabin_records")
+        cursor.execute("DELETE FROM students")
+        
+        conn.commit()
+        conn.close()
+        return True
+    except Exception as e:
+        print(f"Error clearing training data: {e}")
+        return False
+
+
 def hash_password(password: str) -> str:
     """Hash password using SHA-256 (simple approach)"""
     return hashlib.sha256(password.encode()).hexdigest()

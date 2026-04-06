@@ -218,25 +218,47 @@ def extract_dat_data_from_excel(file, student_table=None):
         print(f"Extraction Error: {error_detail}")
         return [], None
 def check_trang_thai_dat(khoa_code, tong_km, tong_gio, dem):
-    """Checks completion status based on course and DAT stats."""
+    """Checks completion status based on course and DAT stats with professional strict logic."""
     if not khoa_code: return 'Không đạt'
     try:
-        km = float(re.sub(r'[^0-9.]', '', str(tong_km))) if str(tong_km).strip() else 0
+        # Convert values to floats cleanly
+        km = float(re.sub(r'[^0-9.]', '', str(tong_km))) if str(tong_km).strip() and str(tong_km).strip() != '.' else 0
         def parse_h(s):
-            s = str(s).replace('h', ':').strip()
+            s = str(s).lower().replace('h', ':').strip()
             if ':' in s:
                 p = s.split(':')
                 return float(p[0]) + (float(p[1])/60 if len(p)>1 and p[1] else 0)
-            return float(s) if s else 0
-        gio, dem_h = parse_h(tong_gio), parse_h(dem)
-    except: return 'Không đạt'
-    k = str(khoa_code).upper().replace(' ', '').replace('-', '')
-    if 'BC' in k: return 'Đạt' if km >= 210 and gio >= 5 and dem_h >= 1 else 'Không đạt'
-    if 'B01' in k or 'B11' in k: return 'Đạt' if km >= 710 and gio >= 12 and dem_h >= 2 else 'Không đạt'
-    if 'C1' in k: return 'Đạt' if km >= 825 and gio >= 24 and dem_h >= 1.5 else 'Không đạt'
-    if k.startswith('B'): return 'Đạt' if km >= 810 and gio >= 20 and dem_h >= 2 else 'Không đạt'
-    if k.startswith('C'): return 'Đạt' if km >= 825 and gio >= 24 and dem_h >= 1.5 else 'Không đạt'
-    return 'Không đạt'
+            return float(s) if s and s != '.' else 0
+        
+        gio = parse_h(tong_gio)
+        dem_h = parse_h(dem)
+        
+        k = str(khoa_code).upper().replace(' ', '').replace('-', '')
+        
+        # 1. Hạng B-C: 210km - 5h - 1h (đêm)
+        if 'BC' in k:
+            return 'Đạt' if km >= 210 and gio >= 5 and dem_h >= 1 else 'Không đạt'
+            
+        # 2. Hạng B01, B11: 710km - 12h - 2h (đêm)
+        if 'B01' in k or 'B11' in k:
+            return 'Đạt' if km >= 710 and gio >= 12 and dem_h >= 2 else 'Không đạt'
+            
+        # 3. Hạng C1: 825km - 24h - 1h30 (đêm)
+        if 'C1' in k:
+            return 'Đạt' if km >= 825 and gio >= 24 and dem_h >= 1.5 else 'Không đạt'
+            
+        # 4. Hạng B, B2: 810km - 20h - 2h (đêm)
+        if 'B2' in k or (k.startswith('B') and 'BC' not in k and 'B01' not in k and 'B11' not in k):
+            return 'Đạt' if km >= 810 and gio >= 20 and dem_h >= 2 else 'Không đạt'
+            
+        # 5. Hạng C: (Thường giống C1 hoặc quy chuẩn cũ)
+        if k.startswith('C'):
+            return 'Đạt' if km >= 825 and gio >= 24 and dem_h >= 1.5 else 'Không đạt'
+            
+        return 'Không đạt'
+    except Exception as e:
+        print(f"Status check error: {e}")
+        return 'Không đạt'
 
 def clean_numeric_string(val):
     """Loại bỏ phần .0 dư thừa từ pandas float conversion và giữ nguyên leading zeros."""
@@ -343,33 +365,45 @@ def is_valid_excel_file(fb, fn=''):
         return True
     return fb[:2] == b'PK' or fb[:4] == b'\xD0\xCF\x11\xE0'
 
-def export_to_excel(df, filename_prefix="export"):
-    """Xuất DataFrame sang file Excel bytes."""
+def export_to_excel(df_info, df_dat=None, filename_prefix="export"):
+    """Xuất DataFrame sang file Excel bytes chuyên nghiệp với 1 hoặc 2 sheet."""
     try:
         output = BytesIO()
         with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
-            df.to_excel(writer, index=False, sheet_name='Sheet1')
+            # Sheet 1: Thông tin học viên
+            df_info.to_excel(writer, index=False, sheet_name='Thông tin học viên')
             workbook = writer.book
-            worksheet = writer.sheets['Sheet1']
             
-            # Định dạng header
+            # Format chuẩn
             header_format = workbook.add_format({
-                'bold': True,
-                'text_wrap': True,
-                'valign': 'top',
-                'fg_color': '#D7E4BC',
-                'border': 1
+                'bold': True, 'text_wrap': True, 'valign': 'vcenter', 'align': 'center',
+                'fg_color': '#D7E4BC', 'border': 1, 'font_name': 'Arial', 'font_size': 11
+            })
+            cell_format = workbook.add_format({
+                'border': 1, 'valign': 'vcenter', 'align': 'left', 'font_name': 'Arial', 'font_size': 10
             })
             
-            for col_num, value in enumerate(df.columns.values):
-                worksheet.write(0, col_num, value, header_format)
-                column_len = df[value].astype(str).str.len().max()
-                column_len = max(column_len, len(value)) + 2
-                worksheet.set_column(col_num, col_num, min(column_len, 50))
+            def apply_format(ws, df):
+                for col_num, value in enumerate(df.columns.values):
+                    ws.write(0, col_num, value, header_format)
+                    column_len = df[value].astype(str).str.len().max()
+                    column_len = max(column_len, len(value)) + 2
+                    ws.set_column(col_num, col_num, min(column_len, 50), cell_format)
+
+            ws_info = writer.sheets['Thông tin học viên']
+            apply_format(ws_info, df_info)
+            
+            # Sheet 2: Báo cáo DAT (Nếu có)
+            if df_dat is not None and not df_dat.empty:
+                df_dat.to_excel(writer, index=False, sheet_name='Báo cáo DAT')
+                ws_dat = writer.sheets['Báo cáo DAT']
+                apply_format(ws_dat, df_dat)
                 
         return output.getvalue()
     except Exception as e:
+        import traceback
         st.error(f"Lỗi khi xuất Excel: {e}")
+        print(traceback.format_exc())
         return None
 
 def export_to_csv(df):

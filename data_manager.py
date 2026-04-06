@@ -23,10 +23,11 @@ DAT_EXCEL_INFO_FILE = os.path.join(BACKUP_DIR, "dat_excel_info.json")
 COMBINED_DF_DIR = os.path.join(BACKUP_DIR, "combined_data")
 EXPORTED_DATA_DIR = os.path.join(BACKUP_DIR, "exported_data")
 DAT_DATA_DIR = os.path.join(BACKUP_DIR, "dat_data")
+KHOA_SESSIONS_DIR = os.path.join(BACKUP_DIR, "khoa_sessions")
 
 def ensure_dirs():
     """Ensures all necessary directories exist."""
-    dirs = [UPLOADED_FILES_DIR, BACKUP_DIR, COMBINED_DF_DIR, EXPORTED_DATA_DIR, DAT_DATA_DIR]
+    dirs = [UPLOADED_FILES_DIR, BACKUP_DIR, COMBINED_DF_DIR, EXPORTED_DATA_DIR, DAT_DATA_DIR, KHOA_SESSIONS_DIR]
     for d in dirs:
         if not os.path.exists(d):
             os.makedirs(d)
@@ -550,3 +551,152 @@ def save_exported_data(df, format_type='excel'):
         return True
     except:
         return False
+
+# --- MULTI-SESSION BACKUP SYSTEM ---
+
+def get_available_backups():
+    """Returns a list of saved khoa sessions, sorted by date."""
+    ensure_dirs()
+    if not os.path.exists(KHOA_SESSIONS_DIR): return []
+    
+    sessions = []
+    for d in os.listdir(KHOA_SESSIONS_DIR):
+        path = os.path.join(KHOA_SESSIONS_DIR, d)
+        if os.path.isdir(path):
+            # Try to get metadata if possible
+            st_info = os.stat(path)
+            sessions.append({
+                'name': d,
+                'path': path,
+                'created_at': datetime.fromtimestamp(st_info.st_ctime).strftime('%Y-%m-%d %H:%M:%S')
+            })
+    
+    # Sort by creation time descending
+    sessions.sort(key=lambda x: x['created_at'], reverse=True)
+    return sessions
+
+def backup_all_tables(session_name):
+    """Zaps a full snapshot of current data into a new session folder."""
+    try:
+        ensure_dirs()
+        # Clean session name for folder
+        safe_name = "".join([c for c in session_name if c.isalnum() or c in (' ', '_', '-')]).strip()
+        if not safe_name: safe_name = f"Session_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+        
+        session_path = os.path.join(KHOA_SESSIONS_DIR, safe_name)
+        if not os.path.exists(session_path):
+            os.makedirs(session_path)
+        
+        # Files to backup
+        files_to_sync = {
+            "student_table": st.session_state.get('student_table', []),
+            "dat_table": st.session_state.get('dat_table', []),
+            "report_dat_1": st.session_state.get('report_dat_1', []),
+            "report_lt_1": st.session_state.get('report_lt_1', []),
+            "report_cabin_1": st.session_state.get('report_cabin_1', []),
+            "dat_table_2": st.session_state.get('dat_table_2', []),
+            "lt_table_2": st.session_state.get('lt_table_2', []),
+            "cabin_table_2": st.session_state.get('cabin_table_2', []),
+        }
+        
+        for fname, data in files_to_sync.items():
+            fpath = os.path.join(session_path, f"{fname}.json")
+            with open(fpath, 'w', encoding='utf-8') as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+        
+        return True, f"✅ Đã sao lưu thành công khóa '{session_name}'!"
+    except Exception as e:
+        return False, f"❌ Lỗi sao lưu: {str(e)}"
+
+def load_backup_session(session_name):
+    """Restores all tables from a saved session."""
+    try:
+        session_path = os.path.join(KHOA_SESSIONS_DIR, session_name)
+        if not os.path.exists(session_path):
+            return False, "❌ Không tìm thấy khóa này!"
+            
+        mapping = {
+            "student_table.json": "student_table",
+            "dat_table.json": "dat_table",
+            "report_dat_1.json": "report_dat_1",
+            "report_lt_1.json": "report_lt_1",
+            "report_cabin_1.json": "report_cabin_1",
+            "dat_table_2.json": "dat_table_2",
+            "lt_table_2.json": "lt_table_2",
+            "cabin_table_2.json": "cabin_table_2",
+        }
+        
+        for file_name, session_key in mapping.items():
+            fpath = os.path.join(session_path, file_name)
+            if os.path.exists(fpath):
+                with open(fpath, 'r', encoding='utf-8') as f:
+                    st.session_state[session_key] = json.load(f)
+            else:
+                st.session_state[session_key] = []
+        
+        # Auto save to current tables after load to persist on refresh
+        save_student_table()
+        save_dat_table()
+        save_lt_table()
+        save_cabin_table()
+        save_dat_table_1()
+        save_dat_table_2()
+        save_lt_table_2()
+        save_cabin_table_2()
+        
+        return True, f"✅ Đã khôi phục thành công khóa '{session_name}'!"
+    except Exception as e:
+        return False, f"❌ Lỗi khôi phục: {str(e)}"
+
+def delete_backup_session(session_name):
+    """Permanently deletes a saved khoa session folder."""
+    try:
+        import shutil
+        session_path = os.path.join(KHOA_SESSIONS_DIR, session_name)
+        if os.path.exists(session_path):
+            shutil.rmtree(session_path)
+            return True, f"✅ Đã xóa khóa '{session_name}'"
+        return False, "❌ Không tìm thấy khóa để xóa"
+    except Exception as e:
+        return False, f"❌ Lỗi khi xóa: {str(e)}"
+
+
+def clear_current_session_data():
+    """Wipes all student/training data from the system (SQLite, current JSONs, and data.xlsx)."""
+    try:
+        # 1. Clear SQLite
+        db_utils.clear_all_training_data()
+        
+        # 2. Reset JSON files
+        current_files = [
+            STUDENT_TABLE_FILE, DAT_TABLE_FILE, LT_TABLE_FILE, CABIN_TABLE_FILE,
+            DAT_TABLE_1_FILE, DAT_TABLE_2_FILE, LT_TABLE_2_FILE, CABIN_TABLE_2_FILE
+        ]
+        for fpath in current_files:
+            if os.path.exists(fpath):
+                with open(fpath, 'w', encoding='utf-8') as f:
+                    json.dump([], f, ensure_ascii=False, indent=2)
+        
+        # 3. Delete data.xlsx
+        if os.path.exists("data.xlsx"):
+            os.remove("data.xlsx")
+            
+        # 4. Clear memory state
+        st.session_state.student_table = []
+        st.session_state.dat_table = []
+        st.session_state.report_dat_1 = []
+        st.session_state.report_lt_1 = []
+        st.session_state.report_cabin_1 = []
+        st.session_state.dat_table_2 = []
+        st.session_state.lt_table_2 = []
+        st.session_state.cabin_table_2 = []
+        st.session_state.combined_df = None
+        
+        # Clear cache to ensure UI reads empty table
+        st.cache_data.clear()
+        
+        return True, "✅ Toàn bộ dữ liệu hiện tại đã được làm mới về 0."
+    except Exception as e:
+        return False, f"❌ Lỗi khi xóa dữ liệu: {str(e)}"
+
+

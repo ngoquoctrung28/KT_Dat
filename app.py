@@ -27,7 +27,9 @@ from data_manager import (
     load_student_table, load_latest_combined_df,
     UPLOADED_FILES_DIR, BACKUP_DIR, 
     STUDENT_TABLE_FILE, DAT_TABLE_FILE, LT_TABLE_FILE, CABIN_TABLE_FILE,
-    DAT_TABLE_2_FILE, LT_TABLE_2_FILE, CABIN_TABLE_2_FILE
+    DAT_TABLE_2_FILE, LT_TABLE_2_FILE, CABIN_TABLE_2_FILE,
+    get_available_backups, backup_all_tables, load_backup_session, delete_backup_session,
+    clear_current_session_data
 )
 from excel_processor import (
     check_trang_thai_dat, 
@@ -58,6 +60,90 @@ from db_utils import (
 
 import concurrent.futures
 import extra_streamlit_components as etc
+import time
+
+# --- DIALOGS FOR SESSION MANAGEMENT ---
+
+@st.dialog("Tạo bảng mới")
+def dialog_new_table():
+    st.write("Bạn có muốn sao lưu dữ liệu hiện tại trước khi tạo bảng mới không?")
+    session_name = st.text_input("Tên khóa sao lưu (ví dụ: C1K15):", placeholder="Nhập tên khóa để lưu")
+    
+    from data_manager import get_available_backups, backup_all_tables, delete_backup_session, \
+        save_student_table, save_dat_table, save_lt_table, save_cabin_table, \
+        save_dat_table_1, save_dat_table_2, save_lt_table_2, save_cabin_table_2
+        
+    backups = get_available_backups()
+    if len(backups) >= 5:
+        st.warning("⚠️ Giới hạn 5 khóa đã đạt. Vui lòng xóa bớt khóa cũ bên dưới nếu bạn muốn lưu khóa mới.")
+        for b in backups:
+            col1, col2 = st.columns([3, 1])
+            col1.write(f"📁 {b['name']} ({b['created_at']})")
+            if col2.button("Xóa", key=f"del_limit_{b['name']}"):
+                delete_backup_session(b['name'])
+                st.rerun()
+    
+    col1, col2 = st.columns(2)
+    if col1.button("Xác nhận lưu & Tạo mới", type="primary", use_container_width=True):
+        if not session_name:
+            st.error("Vui lòng nhập tên khóa để sao lưu!")
+        elif len(backups) >= 5:
+            st.error("Số lượng khóa đã đầy (tối đa 5). Hãy xóa bớt bên trên.")
+        else:
+            success, msg = backup_all_tables(session_name)
+            if success:
+                # Toàn bộ logic xóa SQLite + JSON + Memory nằm trong hàm này
+                success_clear, msg_clear = clear_current_session_data()
+                if success_clear:
+                    st.success(f"{msg} {msg_clear}")
+                    time.sleep(1)
+                    st.rerun()
+                else:
+                    st.error(msg_clear)
+            else:
+                st.error(msg)
+    
+    if col2.button("Chỉ tạo mới (Không lưu)", use_container_width=True):
+        success_clear, msg_clear = clear_current_session_data()
+        if success_clear:
+            st.success(msg_clear)
+            time.sleep(1)
+            st.rerun()
+        else:
+            st.error(msg_clear)
+
+@st.dialog("Tìm kiếm tên khóa")
+def dialog_search_backups():
+    from data_manager import get_available_backups, load_backup_session, delete_backup_session
+    backups = get_available_backups()
+    if not backups:
+        st.info("Chưa có khóa nào được sao lưu.")
+    else:
+        st.write(f"Đang có {len(backups)}/5 khóa đã sao lưu:")
+        for i, b in enumerate(backups):
+            with st.container(border=True):
+                col1, col2, col3 = st.columns([3, 1, 1])
+                col1.write(f"**{b['name']}**")
+                col1.caption(f"📅 {b['created_at']}")
+                if col2.button("Mở", key=f"open_{b['name']}_{i}", use_container_width=True):
+                    success, msg = load_backup_session(b['name'])
+                    if success:
+                        st.success(msg)
+                        time.sleep(1)
+                        st.rerun()
+                    else:
+                        st.error(msg)
+                if col3.button("Xóa", key=f"del_search_{b['name']}_{i}", use_container_width=True):
+                    success, msg = delete_backup_session(b['name'])
+                    if success:
+                        st.success(msg)
+                        time.sleep(0.5)
+                        st.rerun()
+                    else:
+                        st.error(msg)
+    
+    if st.button("Đóng", use_container_width=True):
+        st.rerun()
 
 # Initialize Cookie Manager for Persistent Login
 if 'cookie_manager' not in st.session_state:
@@ -1093,6 +1179,8 @@ with tab0:
                 del st.session_state.pending_duplicate_params
                 st.rerun()
 
+                st.rerun()
+
         # Các nút khác
         col_btn2, col_btn3, col_btn4 = st.columns(3)
         with col_btn2:
@@ -1107,35 +1195,17 @@ with tab0:
                     'Địa chỉ': '',
                     'Thầy': ''
                 })
-                # Tự động sao lưu
                 save_student_table()
                 st.session_state['focus_name_input'] = True
                 st.rerun()
         
         with col_btn3:
-            if st.button("Xóa Tất cả"):
-                st.session_state.student_table = []
-                # Tự động sao lưu
-                save_student_table()
-                st.session_state['focus_name_input'] = True
-                st.rerun()
+            if st.button("🆕 Tạo bảng mới", help="Xóa dữ liệu hiện tại để tạo bảng mới (có tùy chọn sao lưu)"):
+                dialog_new_table()
         
         with col_btn4:
-            if st.button("🔄 Khôi phục dữ liệu", help="Khôi phục dữ liệu từ file backup"):
-                with st.spinner("Đang khôi phục dữ liệu..."):
-                    # Load lại từ file backup
-                    saved_table = load_student_table()
-                    if saved_table:
-                        st.session_state.student_table = saved_table
-                        # Load lại dữ liệu tổng hợp
-                        saved_combined = load_latest_combined_df()
-                        if saved_combined is not None:
-                            st.session_state.combined_df = saved_combined
-                        st.session_state['focus_name_input'] = True
-                        st.success(f"✅ Đã khôi phục {len(saved_table)} dòng dữ liệu từ backup!")
-                        st.rerun()
-                    else:
-                        st.warning("⚠️ Không tìm thấy file backup để khôi phục!")
+            if st.button("🔍 Tìm kiếm tên khóa", help="Xem và mở lại các khóa đã sao lưu trước đó"):
+                dialog_search_backups()
 
         # JavaScript tối ưu hoàn hảo để focus vào ô Họ và tên - Đặt ở cuối khu vực để tăng độ ưu tiên
         if st.session_state.get('focus_name_input', False):
@@ -1478,7 +1548,8 @@ var o=new MutationObserver(function(){setTimeout(s,200)});o.observe(document.bod
             col_exp1, col_exp2 = st.columns(2)
             
             with col_exp1:
-                file_data_excel = export_to_excel(export_df, f"bang_thong_tin_{datetime.now().strftime('%Y%m%d_%H%M%S')}")
+                df_dat_for_export = pd.DataFrame(st.session_state.dat_table) if st.session_state.get('dat_table') else None
+                file_data_excel = export_to_excel(export_df, df_dat=df_dat_for_export, filename_prefix=f"bang_thong_tin_{datetime.now().strftime('%Y%m%d_%H%M%S')}")
                 if file_data_excel:
                     # Tự động sao lưu dữ liệu xuất
                     save_exported_data(export_df, 'excel')
