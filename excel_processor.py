@@ -138,14 +138,6 @@ def extract_dat_data_from_excel(file, student_table=None):
                     if any(p in col_lower for p in p_list):
                         mapping[key] = col_orig
                         break
-        # Thử khớp tương đối (nếu chưa có mapping)
-        for key, p_list in patterns.items():
-            if key not in mapping:
-                for col_lower, col_orig in df_cols_lower.items():
-                    # Nếu tên cột chứa một trong các keyword quan trọng
-                    if any(p in col_lower for p in p_list):
-                        mapping[key] = col_orig
-                        break
 
 
         # AI Mapping (giữ nguyên)
@@ -708,7 +700,8 @@ def process_student_sheet(df):
         'Ngày sinh': ['ngày sinh', 'ngay sinh', 'năm sinh', 'sinh năm', 'ngaøy sinh'],
         'CCCD': ['cccd', 'cmnd', 'số cccd', 'số định danh', 'soá cccd'],
         'Địa chỉ': ['địa chỉ', 'địa chỉ thường trú', 'nơi cư trú', 'trú quán', 'nôi cö truù'],
-        'Thầy': ['thầy', 'giáo viên', 'giao vien', 'hướng dẫn', 'giaùo vieân']
+        'Thầy': ['thầy', 'giáo viên', 'giao vien', 'hướng dẫn', 'giaùo vieân'],
+        'Khóa': ['khóa', 'khoa', 'khóa học', 'khoùa', 'khoù']
     }
     mapping = {}
     for key, p_list in patterns.items():
@@ -743,7 +736,7 @@ def process_dat_sheet(df):
         'Tổng km': ['tổng km', 'tong km', 'km', 'toång km'],
         'Tổng giờ': ['tổng giờ', 'tong gio', 'giờ', 'toång giôø'],
         'Đêm': ['đêm', 'dem', 'ñeâm'],
-        'Khóa': ['khóa', 'khoa', 'khóa học', 'khoùa']
+        'Khóa': ['khóa', 'khoa', 'khóa học', 'khoùa', 'mã khóa', 'mã khoá']
     }
     mapping = {}
     for key, p_list in patterns.items():

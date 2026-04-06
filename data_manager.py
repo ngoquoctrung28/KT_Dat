@@ -61,11 +61,21 @@ def sync_from_du_lieu_folder():
         return False, "Thư mục 'Dữ liệu' không tồn tại"
 
     # Lấy danh sách lịch sử đã import
+    # THÊM LOGIC ĐỂ FORCE RE-SYNC NẾU MUỐN (Xóa history cũ một lần)
     import_history = []
+    
+    # Một flag nhỏ để reset history nếu version logic đã thay đổi
+    SYNC_VERSION = "v2" 
+    
     if os.path.exists(IMPORT_LOG_FILE):
         try:
             with open(IMPORT_LOG_FILE, 'r', encoding='utf-8') as f:
-                import_history = json.load(f)
+                data = json.load(f)
+                # Nếu file format cũ hoặc version cũ thì reset để re-sync với logic mới
+                if isinstance(data, list) and len(data) > 0 and not any(isinstance(x, dict) and x.get('v') == SYNC_VERSION for x in data):
+                    import_history = [] # Reset to re-process with new filename-detection logic
+                else:
+                    import_history = data if isinstance(data, list) else []
         except: pass
 
     files = [f for f in os.listdir(DU_LIEU_DIR) if f.lower().endswith(('.xls', '.xlsx'))]
@@ -91,12 +101,39 @@ def sync_from_du_lieu_folder():
         except Exception as e:
             print(f"Lỗi khi tự động import {filename}: {e}")
 
-    # Lưu lại lịch sử
+    # Lưu lại lịch sử kèm version
     ensure_dirs()
     try:
+        # Gắn thêm tag version vào item đầu tiên hoặc quản lý dạng dict
+        log_data = import_history
+        if SYNC_VERSION not in str(log_data):
+            log_data.insert(0, {"v": SYNC_VERSION})
+            
         with open(IMPORT_LOG_FILE, 'w', encoding='utf-8') as f:
-            json.dump(import_history, f, ensure_ascii=False, indent=2)
+            json.dump(log_data, f, ensure_ascii=False, indent=2)
     except: pass
+    
+    # 5. Refresh dropdowns trong session state
+    if imported_count > 0:
+        refresh_dat_courses_from_db()
+    
+    return True, f"Đã đồng bộ thành công {imported_count} file mới."
+
+def refresh_dat_courses_from_db():
+    """Lấy danh sách Khóa duy nhất từ tables để hiển thị dropdown."""
+    courses = {"ALL": "Tất cả các khóa"}
+    
+    # Từ student table
+    for s in st.session_state.get('student_table', []):
+        k = str(s.get('Khóa') or s.get('Khoá', '')).strip()
+        if k and k != 'nan': courses[k] = k
+        
+    # Từ dat table
+    for d in st.session_state.get('dat_table', []):
+        k = str(d.get('Khóa') or d.get('Mã khoá', '')).strip()
+        if k and k != 'nan': courses[k] = k
+        
+    st.session_state.dat_courses = courses
 
     if imported_count > 0:
         return True, f"✅ Đã tự động cập nhật {imported_count} file từ thư mục 'Dữ liệu'"
@@ -366,8 +403,19 @@ def load_initial_data():
     st.session_state.report_cabin_1 = load_cabin_table() or []
     
     # We defer loading combined_df and raw dataframes until needed (lazy loading)
-    if 'combined_df' not in st.session_state:
-        st.session_state.combined_df = None
+    # However, we build a lightweight combined_df for course recognition if data exists
+    if 'combined_df' not in st.session_state or st.session_state.combined_df is None:
+        df_s = pd.DataFrame(st.session_state.student_table)
+        df_d = pd.DataFrame(st.session_state.dat_table)
+        if not df_s.empty and not df_d.empty:
+            st.session_state.combined_df = pd.concat([df_s, df_d], ignore_index=True)
+        elif not df_s.empty:
+            st.session_state.combined_df = df_s
+        elif not df_d.empty:
+            st.session_state.combined_df = df_d
+        else:
+            st.session_state.combined_df = None
+            
     if 'dataframes' not in st.session_state:
         st.session_state.dataframes = {}
 
@@ -592,8 +640,12 @@ def process_excel_bytes_to_state(file_bytes, filename):
         from excel_processor import load_excel_file  # Import inside to avoid circular dependency
         sheets_data = load_excel_file(file_io, filename=filename)
         
-        if not sheets_data:
-            return False, "Không thể đọc dữ liệu từ file Excel."
+        # 1.5 Nhận diện khóa từ tên file (Ví dụ: "BC 1 B01 K18.xls" -> "B01 K18")
+        filename_khoa = ""
+        # Match pattern kiểu: B01 K18, C1K16, BK16, B2K116, B2-K120
+        fn_match = re.search(r'([A-Z0-9]+[\s-]*K\d+)', filename, re.I)
+        if fn_match:
+            filename_khoa = fn_match.group(1).upper().strip()
 
         # 2. Nhận diện và phân loại dữ liệu (Student vs DAT)
         import_count = 0
@@ -614,6 +666,13 @@ def process_excel_bytes_to_state(file_bytes, filename):
                     # Merge vào session_state.student_table (Deduplicate by CCCD)
                     existing_cccds = {s.get('CCCD') for s in st.session_state.student_table if s.get('CCCD')}
                     for s in students:
+                        # Chuẩn hóa Field Name
+                        if 'Khoá' in s: s['Khóa'] = s.pop('Khoá')
+                        
+                        # Gán Khóa từ tên file nếu trống
+                        if not s.get('Khóa') and filename_khoa:
+                            s['Khóa'] = filename_khoa
+                        
                         cccd = s.get('CCCD')
                         if cccd and cccd not in existing_cccds:
                             st.session_state.student_table.append(s)
@@ -625,6 +684,15 @@ def process_excel_bytes_to_state(file_bytes, filename):
                 dat_records = process_dat_sheet(df)
                 if dat_records:
                     # Merge vào session_state.dat_table
+                    # Duyệt và gán Khóa nếu thiếu
+                    for d in dat_records:
+                        # Chuẩn hóa Field Name
+                        if 'Mã khoá' in d: d['Khóa'] = d.pop('Mã khoá')
+                        if 'Khoá' in d: d['Khóa'] = d.pop('Khoá')
+                        
+                        if not d.get('Khóa') and filename_khoa:
+                            d['Khóa'] = filename_khoa
+                            
                     existing_keys = {f"{d.get('CCCD')}_{d.get('Khóa')}" for d in st.session_state.dat_table if d.get('CCCD')}
                     for d in dat_records:
                         key = f"{d.get('CCCD')}_{d.get('Khóa')}"
@@ -636,6 +704,24 @@ def process_excel_bytes_to_state(file_bytes, filename):
         if import_count > 0:
             save_student_table()
             save_dat_table()
+            
+            # 4. Cập nhật combined_df để hỗ trợ tìm kiếm khóa (check_khoa_exists)
+            # Xây dựng từ 2 bảng chính
+            df_s = pd.DataFrame(st.session_state.student_table)
+            df_d = pd.DataFrame(st.session_state.dat_table)
+            
+            if not df_s.empty and not df_d.empty:
+                # Chuẩn hóa cột để combine_dataframes hoặc concat trực tiếp
+                df_s['Nguồn_File'] = 'Sync_Folder'
+                df_s['Sheet'] = 'Thông tin Học viên'
+                df_d['Nguồn_File'] = 'Sync_Folder'
+                df_d['Sheet'] = 'DAT'
+                st.session_state.combined_df = pd.concat([df_s, df_d], ignore_index=True)
+            elif not df_s.empty:
+                st.session_state.combined_df = df_s
+            elif not df_d.empty:
+                st.session_state.combined_df = df_d
+
             return True, f"✅ Đã đồng bộ thành công {import_count} bản ghi từ file '{filename}'."
             
         return True, "✅ File đã được xử lý nhưng không có dữ liệu mới để thêm."

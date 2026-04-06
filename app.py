@@ -29,7 +29,7 @@ from data_manager import (
     STUDENT_TABLE_FILE, DAT_TABLE_FILE, LT_TABLE_FILE, CABIN_TABLE_FILE,
     DAT_TABLE_2_FILE, LT_TABLE_2_FILE, CABIN_TABLE_2_FILE,
     get_available_backups, backup_all_tables, load_backup_session, delete_backup_session,
-    clear_current_session_data
+    clear_current_session_data, process_excel_bytes_to_state
 )
 from excel_processor import (
     check_trang_thai_dat, 
@@ -713,6 +713,10 @@ setup_page_config()
 apply_custom_styles()
 init_session_state()
 
+# Sync from Git-Dữ liệu folder on startup
+from data_manager import sync_from_du_lieu_folder
+sync_from_du_lieu_folder()
+
 # Monitor session and device conflicts
 session_monitor()
 
@@ -762,9 +766,6 @@ with st.sidebar:
                     success, msg = process_excel_bytes_to_state(file_bytes, uploaded_file.name)
                     if success:
                         st.success(msg)
-                        # Cập nhật kết hợp dữ liệu nếu cần hiển thị (Sử dụng SQLite mới nhất)
-                        st.session_state.student_table = load_student_table()
-                        st.session_state.dat_table = load_dat_table()
                         st.rerun()
                     else:
                         st.error(msg)
