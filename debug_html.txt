@@ -1,9 +1,1 @@
-<br />
-<b>Warning</b>:  file_get_contents(http://116.102.98.199:7782/api/HocVienTH?soCmt=037200006398&amp;page=1&amp;limit=20): Failed to open stream: No connection could be made because the target machine actively refused it in <b>F:\UngDung\a\DAT\TTCT\getDataHV.php</b> on line <b>170</b><br />
-<br />
-<b>Fatal error</b>:  Uncaught TypeError: urlencode(): Argument #1 ($string) must be of type string, array given in F:\UngDung\a\DAT\TTCT\getDataHV.php:159
-Stack trace:
-#0 F:\UngDung\a\DAT\TTCT\getDataHV.php(159): urlencode(Array)
-#1 F:\UngDung\a\DAT\TTCT\getHvSoNhieu.php(34): getHocVienV2('Login_Fail', Array)
-#2 {main}
-  thrown in <b>F:\UngDung\a\DAT\TTCT\getDataHV.php</b> on line <b>159</b><br />
+<tr><td colspan="9">Không tìm thay phien hoc Tên học viên</td></tr>
