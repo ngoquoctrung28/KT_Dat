@@ -714,8 +714,12 @@ apply_custom_styles()
 init_session_state()
 
 # Sync from Git-Dữ liệu folder on startup
-from data_manager import sync_from_du_lieu_folder
-sync_from_du_lieu_folder()
+# Only run this once per session to avoid UI freezing on every interaction
+if getattr(st.session_state, 'first_load_sync_done', False) == False:
+    from data_manager import sync_from_du_lieu_folder
+    with st.spinner("Đang đồng bộ dữ liệu lần đầu (có thể mất 1-2 phút)..."):
+        sync_from_du_lieu_folder()
+    st.session_state.first_load_sync_done = True
 
 # Monitor session and device conflicts
 session_monitor()
@@ -759,14 +763,21 @@ with st.sidebar:
     )
     
     if uploaded_files:
+        if 'processed_uploads' not in st.session_state:
+            st.session_state.processed_uploads = set()
+            
         for uploaded_file in uploaded_files:
+            file_id = getattr(uploaded_file, 'file_id', uploaded_file.name + str(uploaded_file.size))
+            if file_id in st.session_state.processed_uploads:
+                continue
+                
             with st.spinner(f"Đang đồng bộ file {uploaded_file.name}..."):
                 try:
                     file_bytes = uploaded_file.read()
                     success, msg = process_excel_bytes_to_state(file_bytes, uploaded_file.name)
                     if success:
-                        st.success(msg)
-                        st.rerun()
+                        st.session_state.processed_uploads.add(file_id)
+                        st.toast(f"✅ {msg}", icon="🎉")
                     else:
                         st.error(msg)
                 except Exception as e:

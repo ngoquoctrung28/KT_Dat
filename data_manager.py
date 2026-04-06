@@ -135,11 +135,6 @@ def refresh_dat_courses_from_db():
         
     st.session_state.dat_courses = courses
 
-    if imported_count > 0:
-        return True, f"✅ Đã tự động cập nhật {imported_count} file từ thư mục 'Dữ liệu'"
-        
-    return False, "Không có file mới cần nhập"
-
 def get_column_width(data, column_name, min_width=10, max_width=50):
     """Calculates column width based on content."""
     if column_name not in data.columns:
