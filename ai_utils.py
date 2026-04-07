@@ -1,11 +1,19 @@
 import streamlit as st
 import pandas as pd
 import re
+import json
+import os
+import unicodedata
+
+def normalize_nfc(s):
+    """Chuẩn hóa chuỗi sang NFC (thành phần ký tự kết hợp thành một ký tự duy nhất)"""
+    if not s: return ""
+    return unicodedata.normalize('NFC', str(s))
 
 def remove_accents(s):
     """Loại bỏ dấu tiếng Việt để so sánh chuỗi linh hoạt hơn"""
     if not s: return ""
-    s = str(s)
+    s = normalize_nfc(str(s))
     s = s.replace('à', 'a').replace('á', 'a').replace('ả', 'a').replace('ã', 'a').replace('ạ', 'a')
     s = s.replace('ă', 'a').replace('ằ', 'a').replace('ắ', 'a').replace('ẳ', 'a').replace('ẵ', 'a').replace('ặ', 'a')
     s = s.replace('â', 'a').replace('ầ', 'a').replace('ấ', 'a').replace('ẩ', 'a').replace('ẫ', 'a').replace('ậ', 'a')
@@ -35,10 +43,10 @@ def remove_accents(s):
     return s
 
 def normalize_name(name):
-    """Chuẩn hóa tên để so sánh - không phân biệt hoa thường, loại bỏ khoảng trắng thừa"""
+    """Chuẩn hóa tên để so sánh - không phân biệt hoa thường, loại bỏ khoảng trắng thừa, chuẩn hóa NFC"""
     if not name:
         return ''
-    name_str = str(name).strip()
+    name_str = normalize_nfc(str(name)).strip()
     name_str = re.sub(r'\s+', ' ', name_str)
     return name_str.lower()
 
@@ -383,17 +391,37 @@ def check_duplicate_student(student_table, name, khoa, dob):
     return None, None
 
 def check_khoa_exists(combined_df, khoa_name):
-    if combined_df is None or combined_df.empty: return False
-    # Chuẩn hóa để so sánh: chỉ giữ lại chữ và số
-    k_norm = re.sub(r'[^a-zA-Z0-9]', '', str(khoa_name)).lower()
+    # 1. Chuẩn hóa để so sánh: chỉ giữ lại chữ và số
+    k_raw = normalize_nfc(str(khoa_name))
+    k_norm = re.sub(r'[^a-zA-Z0-9]', '', k_raw).lower()
     if not k_norm: return False
     
-    for col in combined_df.columns:
-        if any(kw in col.lower() for kw in ['file', 'nguồn', 'khoá', 'khóa']):
-            # So sánh sau khi loại bỏ mọi ký tự không phải chữ và số
-            col_data_norm = combined_df[col].astype(str).str.replace(r'[^a-zA-Z0-9]', '', regex=True).str.lower()
-            if col_data_norm.str.contains(k_norm, regex=False, na=False).any(): 
-                return True
+    # 2. Kiểm tra trong combined_df (Dữ liệu đã upload)
+    if combined_df is not None and not combined_df.empty:
+        for col in combined_df.columns:
+            col_nfc = normalize_nfc(str(col)).lower()
+            if any(kw in col_nfc for kw in ['file', 'nguồn', 'khoá', 'khóa']):
+                # So sánh sau khi loại bỏ mọi ký tự không phải chữ và số
+                col_data_norm = combined_df[col].astype(str).str.replace(r'[^a-zA-Z0-9]', '', regex=True).str.lower()
+                if col_data_norm.str.contains(k_norm, regex=False, na=False).any(): 
+                    return True
+                    
+    # 3. Kiểm tra trong danh sách khóa học chính thức (courses.json)
+    if os.path.exists('courses.json'):
+        try:
+            with open('courses.json', 'r', encoding='utf-8') as f:
+                official_courses = json.load(f)
+                for cid, cname in official_courses.items():
+                    # Check name - normalize and compare
+                    cname_nfc = normalize_nfc(str(cname))
+                    cname_norm = re.sub(r'[^a-zA-Z0-9]', '', cname_nfc).lower()
+                    if k_norm in cname_norm:
+                        return True
+                    # Check ID
+                    if k_norm == str(cid).strip().lower():
+                        return True
+        except: pass
+        
     return False
 
 def find_student_info_by_file(combined_df, name, khoa_name):
@@ -401,103 +429,87 @@ def find_student_info_by_file(combined_df, name, khoa_name):
     n = normalize_name(name)
     k_norm = re.sub(r'[^a-zA-Z0-9]', '', str(khoa_name)).lower()
     
-    # 1. Lọc theo Khóa trước
-    mask = pd.Series(False, index=combined_df.index)
-    for col in combined_df.columns:
-        if any(kw in col.lower() for kw in ['file', 'nguồn', 'khoá', 'khóa']):
-            col_data_norm = combined_df[col].astype(str).str.replace(r'[^a-zA-Z0-9]', '', regex=True).str.lower()
-            mask |= col_data_norm.str.contains(k_norm, regex=False, na=False)
+    # 1. Prepare search space
+    # Find course mask using vectorized normalization
+    course_mask = pd.Series(False, index=combined_df.index)
+    course_cols = [c for c in combined_df.columns if any(kw in c.lower() for kw in ['file', 'nguồn', 'khoá', 'khóa'])]
+    for col in course_cols:
+        course_mask |= combined_df[col].astype(str).str.replace(r'[^a-zA-Z0-9]', '', regex=True).str.lower().str.contains(k_norm, regex=False, na=False)
     
-    df_khoa = combined_df[mask]
+    df_search = combined_df[course_mask]
+    if df_search.empty: df_search = combined_df # Fallback to all data if course not found
     
-    # Nếu không tìm thấy theo khóa (có thể do nhập tên khóa khác format file), thử tìm trên toàn bộ
-    if df_khoa.empty:
-        df_search = combined_df
-    else:
-        df_search = df_khoa
+    # 2. Find student by name (Vectorized)
+    name_cols = [col for col in df_search.columns if any(kw in str(col).lower() for kw in ['họ và tên', 'tên học viên', 'ten hoc vien', 'hovaten', 'tên', 'name', 'họ'])]
     
-    # 2. Tìm học viên theo tên
-    # Ưu tiên các cột có tên "tên", "họ"
-    name_cols = [col for col in df_search.columns if any(kw in str(col).lower() for kw in ['họ và tên', 'tên học viên', 'ten hoc vien', 'hovaten'])]
-    if not name_cols:
-        name_cols = [col for col in df_search.columns if any(kw in str(col).lower() for kw in ['tên', 'name', 'họ'])]
-    
-    # Tìm trong các cột ưu tiên
     for col in name_cols:
-        for idx, row in df_search.iterrows():
-            if normalize_name(row[col]) == n: return row
+        # Vectorized normalize_name logic (basic equivalent for speed)
+        # Note: For complex NFC normalization, we might still need a loop, but on a much smaller subset
+        matches = df_search[df_search[col].apply(normalize_name) == n]
+        if not matches.empty:
+            return matches.iloc[0]
             
-    # Nếu vẫn không thấy, tìm trong TẤT CẢ các cột (đề phòng file không có tiêu đề hoặc STT/Tên đảo lộn)
+    # Final fallback: search everything
     for col in df_search.columns:
         if col in name_cols: continue
-        for idx, row in df_search.iterrows():
-            if normalize_name(row[col]) == n: return row
+        matches = df_search[df_search[col].apply(normalize_name) == n]
+        if not matches.empty:
+            return matches.iloc[0]
             
     return None
 
 def find_all_student_info_by_file(combined_df, name, khoa_name):
     """
-    Tìm tất cả học viên khớp tên trong khóa thay vì chỉ lấy người đầu tiên.
+    Tìm tất cả học viên khớp tên trong khóa sử dụng vectorization & robust matching.
     """
     if combined_df is None or combined_df.empty: return []
     n = normalize_name(name)
+    n_no_accent = remove_accents(n)
     k_norm = re.sub(r'[^a-zA-Z0-9]', '', str(khoa_name)).lower()
     
-    # 1. Lọc theo Khóa trước
-    mask = pd.Series(False, index=combined_df.index)
-    for col in combined_df.columns:
-        if any(kw in col.lower() for kw in ['file', 'nguồn', 'khoá', 'khóa']):
-            col_data_norm = combined_df[col].astype(str).str.replace(r'[^a-zA-Z0-9]', '', regex=True).str.lower()
-            mask |= col_data_norm.str.contains(k_norm, regex=False, na=False)
+    # 1. Filter by Course (Vectorized)
+    course_mask = pd.Series(False, index=combined_df.index)
+    course_cols = [c for c in combined_df.columns if any(kw in normalize_nfc(str(c)).lower() for kw in ['file', 'nguồn', 'khoá', 'khóa'])]
+    for col in course_cols:
+        course_mask |= combined_df[col].astype(str).str.replace(r'[^a-zA-Z0-9]', '', regex=True).str.lower().str.contains(k_norm, regex=False, na=False)
     
-    df_khoa = combined_df[mask]
+    df_search = combined_df[course_mask]
+    if df_search.empty: df_search = combined_df # Fallback
     
-    # Nếu không tìm thấy theo khóa (có thể do nhập tên khóa khác format file), thử tìm trên toàn bộ
-    if df_khoa.empty:
-        df_search = combined_df
-    else:
-        df_search = df_khoa
-    
-    # 2. Tìm học viên theo tên
-    name_cols = [col for col in df_search.columns if any(kw in str(col).lower() for kw in ['họ và tên', 'tên học viên', 'ten hoc vien', 'hovaten'])]
-    if not name_cols:
-        name_cols = [col for col in df_search.columns if any(kw in str(col).lower() for kw in ['tên', 'name', 'họ'])]
+    # 2. Find Student Matches - Hai giai đoạn (Exact NFC -> Accent-insensitive)
+    name_cols = [col for col in df_search.columns if any(kw in normalize_nfc(str(col)).lower() for kw in ['họ và tên', 'tên học viên', 'ten hoc vien', 'hovaten', 'tên', 'name', 'họ'])]
+    all_cols = list(df_search.columns)
     
     results = []
     
     def deduplicate_rows(rows):
+        if not rows: return []
         unique_rows = []
         seen = set()
         for r in rows:
-            # Create a signature ignoring metadata columns
             r_dict = {str(k).lower().strip(): str(v).strip() for k, v in r.items() if pd.notna(v) and str(v).strip() and str(v).strip().lower() != 'nan'}
-            
-            # Remove keys that might cause false duplicates
             for key_to_remove in ['nguồn_file', 'sheet', 'stt']:
                 r_dict.pop(key_to_remove, None)
-                
             sig = frozenset(r_dict.items())
             if sig not in seen:
                 seen.add(sig)
                 unique_rows.append(r)
         return unique_rows
-        
-    # Tìm trong các cột ưu tiên
+
+    # Stage 1: Exact matches (Normalized NFC, case-insensitive)
     for col in name_cols:
-        for idx, row in df_search.iterrows():
-            if normalize_name(row[col]) == n:
-                results.append(row)
-        if results: return deduplicate_rows(results)
+        matches = df_search[df_search[col].apply(normalize_name) == n]
+        if not matches.empty:
+            results.extend(matches.to_dict('records'))
             
-    # Nếu vẫn không thấy, tìm trong TẤT CẢ các cột (đề phòng file không có tiêu đề hoặc STT/Tên đảo lộn)
-    for col in df_search.columns:
-        if col in name_cols: continue
-        for idx, row in df_search.iterrows():
-            if normalize_name(row[col]) == n:
-                results.append(row)
-        if results: return deduplicate_rows(results)
-            
-    return []
+    # Stage 2: Fallback to accent-insensitive match across ALL columns ONLY IF no match found
+    if not results:
+        for col in all_cols:
+            matches = df_search[df_search[col].apply(lambda x: remove_accents(normalize_name(x))) == n_no_accent]
+            if not matches.empty:
+                results.extend(matches.to_dict('records'))
+
+    return deduplicate_rows(results)
 
 def map_column_names(df):
     """Giữ lại để tương thích ngược, nhưng khuyến khích dùng get_value_from_row"""

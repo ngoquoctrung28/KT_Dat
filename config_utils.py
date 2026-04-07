@@ -1,5 +1,18 @@
 import streamlit as st
 import os
+from pathlib import Path
+
+# --- PERSISTENT STORAGE CONFIGURATION (Render-aware) ---
+RENDER_DATA_ROOT = "/data"
+IS_RENDER = os.path.exists(RENDER_DATA_ROOT) and os.access(RENDER_DATA_ROOT, os.W_OK)
+
+def get_persistent_path(sub_path: str) -> str:
+    """Returns a path within the persistent storage directory if on Render, otherwise local."""
+    base = RENDER_DATA_ROOT if IS_RENDER else "."
+    full_path = os.path.join(base, sub_path)
+    # Ensure parent directory exists
+    os.makedirs(os.path.dirname(full_path), exist_ok=True)
+    return full_path
 
 def init_session_state():
     """Initializes all necessary session state variables."""

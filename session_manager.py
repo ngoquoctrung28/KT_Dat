@@ -140,10 +140,22 @@ def init_session_state():
 
 
 def force_logout():
-    """Force logout user"""
+    """Force logout user and completely wipe session state"""
     if 'user_id' in st.session_state and st.session_state.user_id:
         clear_remember_me(st.session_state.user_id)
     
+    # 1. Clear application data cache
+    try:
+        st.cache_data.clear()
+        st.cache_resource.clear()
+    except Exception:
+        pass
+
+    # 2. Delete all keys in session_state to guarantee a clean slate
+    for key in list(st.session_state.keys()):
+        del st.session_state[key]
+        
+    # 3. Re-initialize minimal state
     st.session_state.user_id = None
     st.session_state.username = None
     st.session_state.last_activity = None

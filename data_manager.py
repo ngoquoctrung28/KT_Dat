@@ -8,19 +8,12 @@ import time
 import io
 import re
 
-# Directory Constants - Using Render Persistent Disk if available
-RENDER_DATA_PATH = "/data"
-IS_RENDER = os.path.exists(RENDER_DATA_PATH) and os.access(RENDER_DATA_PATH, os.W_OK)
+# Directory Constants - Using Centralized Persistent Storage
+from config_utils import get_persistent_path, IS_RENDER
 
-def get_persist_path(dir_name):
-    """Return path in /data if on Render, otherwise local."""
-    if IS_RENDER:
-        return os.path.join(RENDER_DATA_PATH, dir_name)
-    return dir_name
-
-UPLOADED_FILES_DIR = get_persist_path("uploaded_files")
-BACKUP_DIR = get_persist_path("backup_data")
-DU_LIEU_DIR = "Dữ liệu"  # Source folder for Git-synchronized data
+UPLOADED_FILES_DIR = get_persistent_path("uploaded_files")
+BACKUP_DIR = get_persistent_path("backup_data")
+DU_LIEU_DIR = "Dữ liệu"  # Source folder for Git-synchronized data (always relative to repo)
 
 # Existing files redirected to persistent storage
 STUDENT_TABLE_FILE = os.path.join(BACKUP_DIR, "student_table.json")
@@ -397,19 +390,33 @@ def load_initial_data():
     st.session_state.report_lt_1 = load_lt_table() or []
     st.session_state.report_cabin_1 = load_cabin_table() or []
     
-    # We defer loading combined_df and raw dataframes until needed (lazy loading)
-    # However, we build a lightweight combined_df for course recognition if data exists
-    if 'combined_df' not in st.session_state or st.session_state.combined_df is None:
-        df_s = pd.DataFrame(st.session_state.student_table)
-        df_d = pd.DataFrame(st.session_state.dat_table)
-        if not df_s.empty and not df_d.empty:
-            st.session_state.combined_df = pd.concat([df_s, df_d], ignore_index=True)
-        elif not df_s.empty:
-            st.session_state.combined_df = df_s
-        elif not df_d.empty:
-            st.session_state.combined_df = df_d
-        else:
-            st.session_state.combined_df = None
+    # Build combined_df for search/validation context
+    rebuild_combined_df()
+    
+    if 'dataframes' not in st.session_state:
+        st.session_state.dataframes = {}
+
+def rebuild_combined_df():
+    """Tái cấu trúc combined_df từ dữ liệu hiện tại trong session_state."""
+    df_s = pd.DataFrame(st.session_state.student_table)
+    df_d = pd.DataFrame(st.session_state.dat_table)
+    
+    if not df_s.empty and not df_d.empty:
+        # Chuẩn hóa cột để combine
+        df_s_copy = df_s.copy()
+        df_d_copy = df_d.copy()
+        if 'Nguồn_File' not in df_s_copy.columns: df_s_copy['Nguồn_File'] = 'Hệ thống'
+        if 'Sheet' not in df_s_copy.columns: df_s_copy['Sheet'] = 'Thông tin Học viên'
+        if 'Nguồn_File' not in df_d_copy.columns: df_d_copy['Nguồn_File'] = 'Hệ thống'
+        if 'Sheet' not in df_d_copy.columns: df_d_copy['Sheet'] = 'DAT'
+        
+        st.session_state.combined_df = pd.concat([df_s_copy, df_d_copy], ignore_index=True)
+    elif not df_s.empty:
+        st.session_state.combined_df = df_s
+    elif not df_d.empty:
+        st.session_state.combined_df = df_d
+    else:
+        st.session_state.combined_df = None
             
     if 'dataframes' not in st.session_state:
         st.session_state.dataframes = {}
@@ -634,10 +641,11 @@ def process_excel_bytes_to_state(file_bytes, filename):
         file_io = io.BytesIO(file_bytes)
         sheets_data = load_excel_file(file_io, filename=filename)
         
-        # 1.5 Nhận diện khóa từ tên file (Ví dụ: "BC 1 B01 K18.xls" -> "B01 K18")
+        # 1.5 Nhận diện khóa từ tên file (Ví dụ: "BC 1 B.01 K18.xls" -> "B.01 K18")
         filename_khoa = ""
-        # Match pattern kiểu: B01 K18, C1K16, BK16, B2K116, B2-K120
-        fn_match = re.search(r'([A-Z0-9]+[\s-]*K\d+)', filename, re.I)
+        # Match pattern kiểu: B.01 K18, C1K16, BK16, B2K116, B2-K120
+        # Cập nhật: Thêm dấu chấm '.' vào pattern để nhận diện tốt hơn (VD: B.01 K18)
+        fn_match = re.search(r'([A-Z0-9.]+[\s-]*K\d+)', filename, re.I)
         if fn_match:
             filename_khoa = fn_match.group(1).upper().strip()
 
@@ -651,9 +659,15 @@ def process_excel_bytes_to_state(file_bytes, filename):
 
         for sn, df in sheets_data.items():
             sn_lower = sn.lower()
+            df_cols_lower = [str(c).lower().strip() for c in df.columns]
             
+            # === Mở rộng bộ lọc: không chỉ dựa vào tên sheet mà còn kiểm tra cột ===
+            has_dat_cols  = any(c in df_cols_lower for c in ['mã học viên', 'maõ hv', 'tổng km', 'tổng giờ'])
+            has_student_cols = any(c in df_cols_lower for c in ['cccd', 'cmnd', 'họ và tên', 'ho va ten'])
+            is_student_sheet = (any(k in sn_lower for k in student_keywords) or has_student_cols) and not has_dat_cols
+            is_dat_sheet = any(k in sn_lower for k in dat_keywords) or has_dat_cols
             # Xử lý sheet Thông tin học viên
-            if any(k in sn_lower for k in student_keywords) or 'cccd' in [c.lower() for c in df.columns]:
+            if is_student_sheet:
                 from excel_processor import process_student_sheet
                 students = process_student_sheet(df)
                 if students:
@@ -673,7 +687,7 @@ def process_excel_bytes_to_state(file_bytes, filename):
                             import_count += 1
             
             # Xử lý sheet DAT
-            if any(k in sn_lower for k in dat_keywords) or 'mã học viên' in [c.lower() for c in df.columns]:
+            if is_dat_sheet:
                 from excel_processor import process_dat_sheet
                 dat_records = process_dat_sheet(df)
                 if dat_records:
@@ -694,33 +708,20 @@ def process_excel_bytes_to_state(file_bytes, filename):
                             st.session_state.dat_table.append(d)
                             import_count += 1
 
-        # 3. Lưu vào SQLite để bền vững dữ liệu
+        # 3. Lưu vào SQLite if added
         if import_count > 0:
             save_student_table()
             save_dat_table()
             
-            # 4. Cập nhật combined_df để hỗ trợ tìm kiếm khóa (check_khoa_exists)
-            # Xây dựng từ 2 bảng chính
-            df_s = pd.DataFrame(st.session_state.student_table)
-            df_d = pd.DataFrame(st.session_state.dat_table)
-            
-            if not df_s.empty and not df_d.empty:
-                # Chuẩn hóa cột để combine_dataframes hoặc concat trực tiếp
-                df_s['Nguồn_File'] = 'Sync_Folder'
-                df_s['Sheet'] = 'Thông tin Học viên'
-                df_d['Nguồn_File'] = 'Sync_Folder'
-                df_d['Sheet'] = 'DAT'
-                st.session_state.combined_df = pd.concat([df_s, df_d], ignore_index=True)
-            elif not df_s.empty:
-                st.session_state.combined_df = df_s
-            elif not df_d.empty:
-                st.session_state.combined_df = df_d
+        # 4. LUÔN Cập nhật combined_df để hỗ trợ tìm kiếm (Kể cả khi count = 0)
+        rebuild_combined_df()
 
+        if import_count > 0:
             return True, f"✅ Đã đồng bộ thành công {import_count} bản ghi từ file '{filename}'."
-            
-        return True, "✅ File đã được xử lý nhưng không có dữ liệu mới để thêm."
+        return True, f"✅ File '{filename}' đã được nhận diện (không có dữ liệu mới cần thêm)."
     except Exception as e:
-        return False, f"❌ Lỗi xử lý file: {str(e)}"
+        import traceback
+        return False, f"❌ Lỗi xử lý file: {str(e)}\n\nChi tiết: {traceback.format_exc()}"
 
 
 def save_combined_df(df):
@@ -912,5 +913,41 @@ def clear_current_session_data():
         return True, "✅ Toàn bộ dữ liệu hiện tại đã được làm mới về 0."
     except Exception as e:
         return False, f"❌ Lỗi khi xóa dữ liệu: {str(e)}"
+
+
+def force_resync_all_files():
+    """Xóa bỏ lịch sử import và thực hiện quy trình đồng bộ lại toàn bộ dữ liệu từ các thư mục."""
+    try:
+        # 1. Reset import history
+        if os.path.exists(IMPORT_LOG_FILE):
+            os.remove(IMPORT_LOG_FILE)
+            
+        # 2. Đồng bộ lại từ thư mục Dữ liệu
+        success_dl, msg_dl = sync_from_du_lieu_folder()
+        
+        # 3. Đồng bộ lại các file trong uploaded_files
+        uploaded_count = 0
+        if os.path.exists(UPLOADED_FILES_DIR):
+            files = [f for f in os.listdir(UPLOADED_FILES_DIR) if f.lower().endswith(('.xlsx', '.xls'))]
+            for fn in files:
+                fpath = os.path.join(UPLOADED_FILES_DIR, fn)
+                try:
+                    with open(fpath, 'rb') as f:
+                        success, _ = process_excel_bytes_to_state(f.read(), fn)
+                        if success: uploaded_count += 1
+                except: continue
+        
+        # 4. Đảm bảo combined_df được build lại cuối cùng
+        rebuild_combined_df()
+        
+        # 5. Cập nhật cache dropdowns
+        refresh_dat_courses_from_db()
+        
+        # 6. Clear cache streamlit
+        st.cache_data.clear()
+        
+        return True, f"🔄 Đã đồng bộ lại {uploaded_count} file từ kho lưu trữ và {msg_dl}"
+    except Exception as e:
+        return False, f"❌ Lỗi khi đồng bộ lại: {str(e)}"
 
 

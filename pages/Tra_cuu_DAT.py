@@ -40,7 +40,7 @@ def check_persistent_login_user():
 # Standard imports are enough when running as a Streamlit page from root
 
 from dat_utils import DatScraper
-from selenium_image_fetcher import display_student_image_selenium, get_student_image_selenium, get_student_data_selenium, get_course_selenium, get_courses_selenium
+from selenium_image_fetcher import display_student_image_selenium, get_student_image_selenium, get_student_data_selenium
 
 # Import new user management modules
 try:
@@ -383,20 +383,14 @@ def auto_login_dat_website():
 # ============================================
 # CACHED HELPERS
 # ============================================
-@st.cache_data(ttl=300)  # Cache 5 minutes
-def get_course_with_cache(cccd: str, course_id: str = "ALL") -> str:
-    """Fetch course using Selenium with caching."""
-    if not cccd:
-        return ""
-    return get_course_selenium(cccd, course_id, "92005", "@92005@")
-
 
 @st.cache_data(ttl=300)  # Cache 5 minutes
 def get_courses_with_cache() -> dict:
-    """Fetch course list using Selenium with caching."""
-    courses_list = get_courses_selenium("92005", "@92005@")
-    if courses_list:
-        return {c['id']: c['name'] for c in courses_list if c['id'] and c['name']}
+    """Fetch course list using DatScraper (requests) with caching."""
+    scraper = DatScraper()
+    courses = scraper.get_courses()
+    if courses:
+        return courses
     return {}
 
 
@@ -658,12 +652,19 @@ def show_dat_lookup_page():
     st.markdown('</div>', unsafe_allow_html=True)
     
     # Handle search
+    # Step 5 & 2: Clear old data and handle loading state
+    result_placeholder = st.empty()
+    
     if search_clicked:
         if not search_query.strip():
             st.warning("⚠️ Vui lòng nhập CCCD hoặc Tên học viên!")
         elif not st.session_state.dat_website_logged_in:
             st.error("❌ Chưa kết nối DAT Website! Vui lòng đợi hoặc nhấn 'Kết nối lại'")
         else:
+            # Clear old data before new search
+            st.session_state.dat_search_results = []
+            result_placeholder.empty()
+            
             with st.spinner("🔍 Đang tra cứu thông tin học viên..."):
                 # Split search query by comma for multiple search
                 queries = [q.strip() for q in search_query.split(',') if q.strip()]
@@ -677,24 +678,8 @@ def show_dat_lookup_page():
                         q
                     )
                     
-                    # Check if we need Selenium fallback
-                    need_selenium = False
-                    if not results:
-                        need_selenium = True
-                    elif results and (not results[0].get('Mã khoá') or results[0].get('Mã khoá') == 'N/A'):
-                        need_selenium = True
-                    
-                    if need_selenium:
-                        selenium_results = get_student_data_selenium(
-                            q,
-                            selected_course,
-                            "92005",
-                            "@92005@"
-                        )
-                        if selenium_results:
-                            results = selenium_results
-                    
-                    # Merge results (using CCCD or Name+Dob as key)
+                    # Tối ưu hóa: Loại bỏ fallback Selenium nặng 15 giây. 
+                    # Trả trực tiếp kết quả HTML parsing.
                     if results:
                         for student in results:
                             key = student.get('CCCD') or student.get('Mã học viên') or f"{student.get('Họ và tên')}_{student.get('Ngày sinh')}"
@@ -710,7 +695,7 @@ def show_dat_lookup_page():
                     st.warning(f"⚠️ Không tìm thấy học viên tương ứng với các từ khóa.")
     
     # Display Results with Images
-    if st.session_state.dat_search_results:
+    if getattr(st.session_state, 'dat_search_results', None):
         # Pagination for results
         results_per_page = 5
         total_results = len(st.session_state.dat_search_results)

@@ -5,6 +5,8 @@ import json
 import pandas as pd
 import logging
 import os
+import streamlit as st
+import os
 
 # Disable logging to avoid Streamlit I/O errors
 logging.disable(logging.CRITICAL)
@@ -62,18 +64,19 @@ class DatScraper:
             return False
         return True
 
-    def get_courses(self):
-        if not self.is_logged_in:
-            success, msg = self.login()
+    @st.cache_data(hash_funcs={"dat_utils.DatScraper": lambda _: None}, ttl=600)
+    def get_courses(_self):
+        if not _self.is_logged_in:
+            success, msg = _self.login()
             if not success: return {}
 
         try:
-            response = self.session.get(self.SEARCH_PAGE_URL)
+            response = _self.session.get(_self.SEARCH_PAGE_URL)
             script_match = re.search(r'ListKhoaHoc\s*=\s*(\{.*?\});', response.text, re.DOTALL)
             if script_match:
                 js_obj = script_match.group(1)
                 pairs = re.findall(r'["\'](.*?)["\']\s*:\s*["\'](.*?)["\']', js_obj)
-                for k, v in pairs: self.courses[k] = v
+                for k, v in pairs: _self.courses[k] = v
 
             soup = BeautifulSoup(response.text, 'html.parser')
             select = soup.find('select', {'id': 'DsKhoaHoc'})
@@ -81,14 +84,15 @@ class DatScraper:
                 for option in select.find_all('option'):
                     val = option.get('value')
                     if val and val != "ALL":
-                        self.courses[val] = option.get_text().strip()
-            return self.courses
+                        _self.courses[val] = option.get_text().strip()
+            return _self.courses
         except:
             return {}
 
-    def search_student(self, course_id="ALL", query="", course_name=None, retry=True):
-        if not self.is_logged_in:
-            success, msg = self.login()
+    @st.cache_data(hash_funcs={"dat_utils.DatScraper": lambda _: None}, ttl=300)
+    def search_student(_self, course_id="ALL", query="", course_name=None, retry=True):
+        if not _self.is_logged_in:
+            success, msg = _self.login()
             if not success: return None, msg
 
         try:
@@ -97,19 +101,19 @@ class DatScraper:
                 'DsKhoaHoc': course_id,
                 'MaDK': query
             }
-            if self.courses:
-                for cid, cname in self.courses.items():
+            if _self.courses:
+                for cid, cname in _self.courses.items():
                     search_data[f'ListKhoaHoc[{cid}]'] = cname
             
-            response = self.session.post(self.API_URL, data=search_data)
+            response = _self.session.post(_self.API_URL, data=search_data)
             
-            if not self.check_session(response.text):
+            if not _self.check_session(response.text):
                 if retry:
-                    self.login()
-                    return self.search_student(course_id, query, course_name, retry=False)
+                    _self.login()
+                    return _self.search_student(course_id, query, course_name, retry=False)
                 return None, "Session expired"
 
-            return self.parse_student_results(response.text, course_name), "Success"
+            return _self.parse_student_results(response.text, course_name), "Success"
         except Exception as e:
             return None, str(e)
 

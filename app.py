@@ -29,7 +29,7 @@ from data_manager import (
     STUDENT_TABLE_FILE, DAT_TABLE_FILE, LT_TABLE_FILE, CABIN_TABLE_FILE,
     DAT_TABLE_2_FILE, LT_TABLE_2_FILE, CABIN_TABLE_2_FILE,
     get_available_backups, backup_all_tables, load_backup_session, delete_backup_session,
-    clear_current_session_data, process_excel_bytes_to_state
+    clear_current_session_data, process_excel_bytes_to_state, force_resync_all_files
 )
 from excel_processor import (
     check_trang_thai_dat, 
@@ -96,7 +96,6 @@ def dialog_new_table():
                 success_clear, msg_clear = clear_current_session_data()
                 if success_clear:
                     st.success(f"{msg} {msg_clear}")
-                    time.sleep(1)
                     st.rerun()
                 else:
                     st.error(msg_clear)
@@ -107,7 +106,6 @@ def dialog_new_table():
         success_clear, msg_clear = clear_current_session_data()
         if success_clear:
             st.success(msg_clear)
-            time.sleep(1)
             st.rerun()
         else:
             st.error(msg_clear)
@@ -129,7 +127,6 @@ def dialog_search_backups():
                     success, msg = load_backup_session(b['name'])
                     if success:
                         st.success(msg)
-                        time.sleep(1)
                         st.rerun()
                     else:
                         st.error(msg)
@@ -137,7 +134,6 @@ def dialog_search_backups():
                     success, msg = delete_backup_session(b['name'])
                     if success:
                         st.success(msg)
-                        time.sleep(0.5)
                         st.rerun()
                     else:
                         st.error(msg)
@@ -145,32 +141,8 @@ def dialog_search_backups():
     if st.button("Đóng", use_container_width=True):
         st.rerun()
 
-# Initialize Cookie Manager for Persistent Login
-if 'cookie_manager' not in st.session_state:
-    st.session_state.cookie_manager = etc.CookieManager()
 
-def check_persistent_login():
-    """Auto-login using cookies if available"""
-    if st.session_state.get('user_id'):
-        return
-    
-    cookies = st.session_state.cookie_manager.get_all()
-    token = cookies.get('remember_token')
-    
-    if token:
-        from db_utils import check_remember_token
-        user = check_remember_token(token)
-        if user:
-            st.session_state.user_id = user['id']
-            st.session_state.username = user['username']
-            st.session_state.user_role = user['role']
-            register_user_device(user['id'])
-            st.rerun()
 def show_auth_page():
-    # Auto-login check at start of auth page
-    check_persistent_login()
-    
-    apply_custom_styles()
     
     st.markdown("""
     <div style="text-align: center; margin-bottom: 2rem;">
@@ -199,14 +171,7 @@ def show_auth_page():
                     st.session_state.username = user['username']
                     st.session_state.user_role = user['role']
                     
-                    # Handle "Remember Me" (Cookie)
-                    if remember:
-                        from db_utils import set_remember_token
-                        token, expiry = set_remember_token(user['id'])
-                        st.session_state.cookie_manager.set('remember_token', token, expires_at=expiry)
-                    
                     st.success(msg)
-                    time.sleep(0.5)
                     st.rerun()
                 else:
                     st.error(msg)
@@ -245,50 +210,82 @@ def show_user_management():
     mgt_tab1, mgt_tab2, mgt_tab3 = st.tabs(["✅ Đang hoạt động", "⏳ Chờ duyệt", "⚠️ Cảnh báo & Thông báo"])
     
     with mgt_tab1:
+        # Search Box for Users
+        search_query = st.text_input("🔍 Tìm kiếm người dùng", placeholder="Nhập tên đăng nhập, họ tên hoặc CCCD...")
+        
         users = get_all_users(exclude_status='pending')
+        
         if not users:
             st.info("Chưa có người dùng nào hoạt động.")
         else:
-            df_users = pd.DataFrame(users)
-            # Reorder and rename columns for display
-            df_display = df_users[['username', 'full_name', 'cccd', 'role', 'status', 'phone', 'last_activity']].copy()
-            df_display.columns = ['Username', 'Họ tên', 'CCCD', 'Quyền', 'Trạng thái', 'SĐT', 'Hoạt động cuối']
+            # Filter users based on search
+            if search_query:
+                users = [u for u in users if 
+                        search_query.lower() in str(u['username']).lower() or
+                        search_query.lower() in str(u['full_name']).lower() or
+                        search_query.lower() in str(u.get('cccd', '')).lower()]
             
-            st.dataframe(df_display, use_container_width=True)
+            # Pagination Logic for 200+ users
+            items_per_page = 20
+            total_pages = (len(users) - 1) // items_per_page + 1
+            
+            if total_pages > 1:
+                page = st.number_input("Trang", min_value=1, max_value=total_pages, value=1)
+            else:
+                page = 1
+                
+            start_idx = (page - 1) * items_per_page
+            end_idx = start_idx + items_per_page
+            paged_users = users[start_idx:end_idx]
+            
+            if not paged_users and users:
+                st.warning("Không tìm thấy người dùng phù hợp.")
+            else:
+                df_users = pd.DataFrame(paged_users)
+                # Reorder and rename columns for display
+                df_display = df_users[['username', 'full_name', 'cccd', 'role', 'status', 'phone', 'last_activity']].copy()
+                df_display.columns = ['Username', 'Họ tên', 'CCCD', 'Quyền', 'Trạng thái', 'SĐT', 'Hoạt động cuối']
+                
+                st.dataframe(df_display, use_container_width=True)
+                st.caption(f"Hiển thị {len(paged_users)}/{len(users)} người dùng")
             
             st.markdown("---")
             col1, col2, col3 = st.columns(3)
             with col1:
-                selected_user = st.selectbox("Chọn người dùng để thao tác", [u['username'] for u in users])
+                # Use searchable selectbox if many users
+                selected_user = st.selectbox("Chọn người dùng để thao tác", [u['username'] for u in users], key="select_user_mgt")
             
             user_data = next((u for u in users if u['username'] == selected_user), None)
             if user_data:
                 with col2:
-                    new_role = st.selectbox("Thay đổi quyền", ["user", "admin"], index=0 if user_data['role']=='user' else 1)
-                    if st.button("Cập nhật Quyền"):
+                    st.markdown(f"**Cập nhật: {user_data['username']}**")
+                    new_role = st.selectbox("Quyền", ["user", "admin"], index=0 if user_data['role']=='user' else 1, key=f"role_{user_data['id']}")
+                    if st.button("Cập nhật Quyền", use_container_width=True):
                         if update_user_role_status(user_data['id'], role=new_role):
                             st.success("Đã cập nhật quyền!")
                             st.rerun()
                 with col3:
-                    new_status = st.selectbox("Trạng thái", ["active", "locked"], index=0 if user_data['status']=='active' else 1)
-                    if st.button("Cập nhật Trạng thái"):
+                    st.markdown("<br>", unsafe_allow_html=True)
+                    new_status = st.selectbox("Trạng thái", ["active", "locked"], index=0 if user_data['status']=='active' else 1, key=f"status_{user_data['id']}")
+                    if st.button("Cập nhật Trạng thái", use_container_width=True):
                         if update_user_role_status(user_data['id'], status=new_status):
                             st.success("Đã cập nhật trạng thái!")
                             st.rerun()
                 
                 # Nút xóa tài khoản - CHỈ ADMIN CÓ QUYỀN XÓA
                 st.markdown("<br>", unsafe_allow_html=True)
-                if st.button("🗑️ XÓA VĨNH VIỄN TÀI KHOẢN", type="secondary", use_container_width=True):
-                    if user_data['role'] == 'admin' and user_data['username'] == 'admin':
-                        st.error("Không thể xóa tài khoản Admin hệ thống!")
-                    else:
-                        from db_utils import delete_user
-                        if delete_user(user_data['id']):
-                            st.success(f"Đã xóa vĩnh viễn tài khoản {user_data['username']}")
-                            time.sleep(1)
-                            st.rerun()
+                with st.expander("🛑 Vùng nguy hiểm"):
+                    if st.button("🗑️ XÓA VĨNH VIỄN TÀI KHOẢN", type="primary", use_container_width=True):
+                        if user_data['role'] == 'admin' and user_data['username'] == 'admin':
+                            st.error("Không thể xóa tài khoản Admin hệ thống!")
                         else:
-                            st.error("Lỗi khi xóa tài khoản!")
+                            from db_utils import delete_user
+                            if delete_user(user_data['id']):
+                                st.success(f"Đã xóa vĩnh viễn tài khoản {user_data['username']}")
+                                time.sleep(1)
+                                st.rerun()
+                            else:
+                                st.error("Lỗi khi xóa tài khoản!")
 
     with mgt_tab2:
         pending = get_pending_users()
@@ -313,6 +310,27 @@ def show_user_management():
                             st.error("Lỗi khi xóa yêu cầu!")
 
     with mgt_tab3:
+        # System Health & Stats first
+        with st.container(border=True):
+            st.markdown("### 🛠️ Trạng thái Hệ thống")
+            stats = db_utils.get_db_stats()
+            
+            h_col1, h_col2, h_col3 = st.columns(3)
+            h_col1.metric("Tổng User", stats['users_total'])
+            h_col2.metric("Đang hoạt động", stats['users_active'])
+            h_col3.metric("Chờ duyệt", stats['users_pending'], delta_color="inverse")
+            
+            # Persistence Check
+            from config_utils import IS_RENDER
+            if IS_RENDER:
+                st.success("✅ **Trình trạng lưu trữ:** Bền vững (Volume /data)")
+            else:
+                st.warning("⚠️ **Trình trạng lưu trữ:** Cục bộ (File sẽ bị mất nếu chuyển đổi thư mục hoặc cài lại)")
+            
+            st.info(f"📂 **Đường dẫn DB:** `{db_utils.DB_PATH}`")
+            
+        st.markdown("---")
+        st.markdown("### 📩 Thông báo mới")
         notifs = get_notifications()
         if not notifs:
             st.info("Không có thông báo nào.")
@@ -471,7 +489,7 @@ def display_detailed_sessions_ui(df_session):
 def run_full_dat_lookup(only_missing=False):
     """Tra cứu DAT cho toàn bộ học viên trong bảng DAT sử dụng đa luồng (ThreadPoolExecutor)"""
     if not st.session_state.dat_table:
-        return 0
+        return 0, 0
         
     total_students = len(st.session_state.dat_table)
     progress_bar = st.progress(0)
@@ -494,7 +512,7 @@ def run_full_dat_lookup(only_missing=False):
             st.session_state.dat_logged_in = True
         else:
             st.warning(f"Lỗi đăng nhập DAT trước khi tra cứu: {msg}")
-            return 0
+            return 0, 0
             
     # Lấy luôn danh sách khóa học ở thread chính để cache
     if not scraper.courses:
@@ -702,29 +720,17 @@ def sync_sheet1_to_sheet2():
     if changed:
         st.session_state.dat_table = final_dat_table
         save_dat_table()
-        st.info("🔄 Phát hiện thay đổi học viên, đang tự động kiểm DAT lại tất cả...")
-        updated, skipped = run_full_dat_lookup()
-        if updated > 0:
-            st.success(f"✅ Đã tự động cập nhật DAT cho {updated} học viên.")
-        st.rerun()
+        # Ghi chú: KHÔNG tự động gọi run_full_dat_lookup() ở đây
+        # vì đây là tác vụ nặng (gọi website DAT) sẽ gây lag nghiêm trọng.
+        # Admin cần nhấn nút "Tự động kiểm DAT" thủ công để cập nhật.
 
 # Apply styles and initialize
 setup_page_config()
 apply_custom_styles()
 init_session_state()
 
-# Sync from Git-Dữ liệu folder on startup
-# Only run this once per session to avoid UI freezing on every interaction
-if getattr(st.session_state, 'first_load_sync_done', False) == False:
-    from data_manager import sync_from_du_lieu_folder
-    with st.spinner("Đang đồng bộ dữ liệu lần đầu (có thể mất 1-2 phút)..."):
-        sync_from_du_lieu_folder()
-    st.session_state.first_load_sync_done = True
-
-# Monitor session and device conflicts
+# Start authentication cycle
 session_monitor()
-
-# --- LOGIN GATE ---
 if not st.session_state.get('user_id'):
     show_auth_page()
 
@@ -738,6 +744,14 @@ if user_role == 'user':
     st.stop()
 
 # --- ADMIN FLOW ---
+
+# Sync from Git-Dữ liệu folder on startup only when Admin is logged in
+if getattr(st.session_state, 'first_load_sync_done', False) == False:
+    from data_manager import sync_from_du_lieu_folder
+    with st.spinner("Đang đồng bộ hệ thống tệp tin tự động (Lần đầu)..."):
+        sync_from_du_lieu_folder()
+    st.session_state.first_load_sync_done = True
+
 show_header()
 with st.sidebar:
     st.markdown("""
@@ -766,22 +780,32 @@ with st.sidebar:
         if 'processed_uploads' not in st.session_state:
             st.session_state.processed_uploads = set()
             
+        new_imported = False
         for uploaded_file in uploaded_files:
             file_id = getattr(uploaded_file, 'file_id', uploaded_file.name + str(uploaded_file.size))
             if file_id in st.session_state.processed_uploads:
                 continue
                 
-            with st.spinner(f"Đang đồng bộ file {uploaded_file.name}..."):
+            with st.spinner(f"Đang xử lý file {uploaded_file.name}..."):
                 try:
                     file_bytes = uploaded_file.read()
                     success, msg = process_excel_bytes_to_state(file_bytes, uploaded_file.name)
                     if success:
                         st.session_state.processed_uploads.add(file_id)
+                        # Invalidate hash caches để sync & dedup chạy lại với data mới
+                        if 'last_student_table_hash' in st.session_state:
+                            del st.session_state['last_student_table_hash']
+                        st.session_state.need_deduplicate_dat = True
                         st.toast(f"✅ {msg}", icon="🎉")
+                        new_imported = True
                     else:
                         st.error(msg)
                 except Exception as e:
-                    st.error(f"Lỗi khi xử lý file {uploaded_file.name}: {e}")
+                    import traceback
+                    st.error(f"Lỗi khi xử lý file {uploaded_file.name}: {e}\n\n{traceback.format_exc()}")
+        
+        if new_imported:
+            st.rerun()
 
     # Hiển thị danh sách file đã tải
     with st.expander("📋 Danh sách file đã tải", expanded=False):
@@ -837,10 +861,19 @@ with st.sidebar:
         st.markdown("### 🔄 Đồng bộ Dữ liệu")
         sync_enabled = st.checkbox(
             "Bật đồng bộ tự động",
-            value=st.session_state.sync_config['sync_enabled'],
+            value=st.session_state.sync_config.get('sync_enabled', False),
             help="Tự động đồng bộ dữ liệu lên Cloud mỗi 10 phút"
         )
         st.session_state.sync_config['sync_enabled'] = sync_enabled
+        
+        if st.button("🔄 ĐỒNG BỘ LẠI TOÀN BỘ", use_container_width=True, help="Quét lại tất cả file trong thư mục uploaded_files và Dữ liệu để cập nhật danh sách học viên."):
+            with st.spinner("Đang đồng bộ lại toàn bộ dữ liệu..."):
+                success, msg = force_resync_all_files()
+                if success:
+                    st.success(msg)
+                    st.rerun()
+                else:
+                    st.error(msg)
         
         if sync_enabled:
             st.info("🔄 Đồng bộ tự động: Mỗi 10 phút")
@@ -1101,22 +1134,16 @@ with tab0:
                 st.session_state['focus_name_input'] = True
             else:
                 # Có cả tên và khóa, tiến hành tìm kiếm
-                # Kiểm tra khóa có tồn tại không trước
-                # Kiểm tra nếu combined_df không có hoặc rỗng
                 if st.session_state.combined_df is None or st.session_state.combined_df.empty:
-                    error_msg = f"⚠️ Chưa có dữ liệu trong hệ thống! Không tìm thấy thông tin khóa '{new_file.strip()}' - khóa chưa được add vào hệ thống!"
-                    info_msg = "💡 Vui lòng upload file Excel chứa khóa này trước khi thêm học viên."
-                    st.error(error_msg)
-                    st.info(info_msg)
+                    st.error("⚠️ Hệ thống hiện chưa có dữ liệu học viên!")
+                    st.info("💡 Vui lòng upload file Excel vào sidebar (bên trái) hoặc kiểm tra thư mục 'Dữ liệu'.")
                     st.session_state['focus_name_input'] = True
                 else:
                     khoa_exists = check_khoa_exists(st.session_state.combined_df, new_file.strip())
                     
                     if not khoa_exists:
-                        error_msg = f"⚠️ Không tìm thấy thông tin khóa '{new_file.strip()}' - khóa chưa được add vào hệ thống!"
-                        info_msg = "💡 Vui lòng upload file Excel chứa khóa này trước khi thêm học viên."
-                        st.error(error_msg)
-                        st.info(info_msg)
+                        st.error(f"⚠️ Khóa '{new_file.strip()}' không tìm thấy trong dữ liệu Excel và courses.json!")
+                        st.info("💡 Hãy đảm bảo bạn đã upload đúng file Excel hoặc nhập đúng mã khóa (VD: B.01K18). Thử bấm 'Đồng bộ lại' ở Sidebar nếu bạn vừa upload file mới.")
                         st.session_state['focus_name_input'] = True
                     else:
                         # Khóa tồn tại - không xóa thông báo ở đây, để thông báo tự động biến mất khi submit thành công
@@ -1209,72 +1236,8 @@ with tab0:
             if st.button("🔍 Tìm kiếm tên khóa", help="Xem và mở lại các khóa đã sao lưu trước đó"):
                 dialog_search_backups()
 
-        # JavaScript tối ưu hoàn hảo để focus vào ô Họ và tên - Đặt ở cuối khu vực để tăng độ ưu tiên
+        # JavaScript tối ưu hoàn hảo để focus vào ô Họ và tên (Đã được dọn dẹp để tránh giật lag UI)
         if st.session_state.get('focus_name_input', False):
-            st.markdown("""
-<script>
-(function(){
-    function exhaustiveFocus() {
-        // Tìm toàn bộ input text trong trang
-        var inputs = document.querySelectorAll('input[type="text"]');
-        var targetInput = null;
-        
-        for (var i = 0; i < inputs.length; i++) {
-            var input = inputs[i];
-            
-            // BỎ QUA các input nằm trong data editor (bảng dữ liệu)
-            if (input.closest('[data-testid="stDataEditor"]')) continue;
-            
-            // 1. Kiểm tra aria-label chính xác (Ưu tiên nhất)
-            var ariaLabel = (input.getAttribute('aria-label') || '').toLowerCase();
-            if (ariaLabel === 'họ và tên:' || ariaLabel === 'họ và tên') {
-                targetInput = input;
-                break;
-            }
-            
-            // 2. Kiểm tra label đi kèm
-            var container = input.closest('[data-testid="stTextInput"]');
-            if (container) {
-                var label = container.querySelector('label');
-                if (label) {
-                    var txt = (label.textContent || '').trim().toLowerCase();
-                    if (txt === 'họ và tên:' || txt === 'họ và tên') {
-                        targetInput = input;
-                        break;
-                    }
-                }
-            }
-
-            // 3. Kiểm tra placeholder làm phương án dự phòng cuối cùng
-            var placeholder = (input.getAttribute('placeholder') || '').toLowerCase();
-            if (placeholder.indexOf('nguyễn văn a') !== -1) {
-                targetInput = input;
-                break;
-            }
-        }
-        
-        if (targetInput && targetInput.focus) {
-            // Đảm bảo phần tử hiển thị
-            targetInput.scrollIntoView({behavior: 'instant', block: 'center'});
-            targetInput.focus();
-            if (targetInput.setSelectionRange) {
-                targetInput.setSelectionRange(0, 0);
-            }
-            targetInput.value = '';
-            // Thông báo cho Streamlit
-            targetInput.dispatchEvent(new Event('input', { bubbles: true }));
-            return true;
-        }
-        return false;
-    }
-    
-    // Thử focus nhanh và dồn dập
-    [50, 200, 450, 800, 1200].forEach(function(d) {
-        setTimeout(exhaustiveFocus, d);
-    });
-})();
-</script>
-""", unsafe_allow_html=True)
             st.session_state['focus_name_input'] = False
         
         # Tách bảng ra ngoài columns để có thể full width
@@ -1349,30 +1312,11 @@ with tab0:
                 df_page,
                 column_config=column_config,
                 use_container_width=True,
-                height='stretch',  # Kéo dãn full màn hình
+                height=500,  # Tối ưu hóa: Cố định chiều cao thay vì stretch để tránh liên tục tính toán lại layout
                 key=f"student_table_editor_{st.session_state.student_page}"
             )
             
-            # JavaScript tối ưu để xử lý Enter trong cột "Thầy"
-            st.markdown("""
-<script>
-(function(){
-function s(){var e=document.querySelector('[data-testid="stDataEditor"]');if(!e)return!1;
-var h=e.querySelectorAll('th'),ti=-1;for(var i=0;i<h.length;i++)if((h[i].textContent||h[i].innerText||'').trim()==='Thầy'){ti=i;break}
-if(ti===-1)return!1;var r=e.querySelectorAll('tbody tr'),inp=[];
-for(var i=0;i<r.length;i++){var c=r[i].querySelectorAll('td');if(c.length>ti){var in=c[ti].querySelector('input[type="text"]');if(in)inp.push(in)}}
-for(var i=0;i<inp.length;i++){(function(in,n){var ni=in.cloneNode(true);in.parentNode.replaceChild(ni,in);
-ni.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.stopPropagation();
-var nx=n<inp.length?inp[n]:inp[0];if(nx){nx.removeAttribute('readonly');nx.removeAttribute('disabled');
-nx.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){nx.click();nx.focus();
-nx.setSelectionRange&&nx.setSelectionRange(nx.value.length,nx.value.length)},50)}}});
-inp[i]=ni})(inp[i],i+1)}return!0}
-var a=[300,600,1000];for(var i=0;i<a.length;i++)setTimeout(s,a[i]);
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(s,500)});else setTimeout(s,300);
-var o=new MutationObserver(function(){setTimeout(s,200)});o.observe(document.body,{childList:!0,subtree:!0});
-})();
-</script>
-""", unsafe_allow_html=True)
+            # (Đã loại bỏ MutationObserver rác gây tràn bộ nhớ cho cột Thấy)
             
             # Xử lý xóa các dòng khi người dùng check vào ô 🗑️
             if '🗑️' in edited_df.columns:
@@ -1672,8 +1616,10 @@ var o=new MutationObserver(function(){setTimeout(s,200)});o.observe(document.bod
                                     existing_cccds.add(cccd)
                     save_dat_table()
         
-        # Loại bỏ trùng lặp ngay lập tức
-        st.session_state.dat_table = deduplicate_dat_table(st.session_state.dat_table)
+        # Tối ưu hóa: Chỉ loại bỏ trùng lặp khi cần thiết
+        if getattr(st.session_state, 'need_deduplicate_dat', True):
+            st.session_state.dat_table = deduplicate_dat_table(st.session_state.dat_table)
+            st.session_state.need_deduplicate_dat = False
         
         # Khởi tạo danh sách các key đã bị xóa thủ công (không tự động thêm lại)
         if 'dat_deleted_keys' not in st.session_state:
@@ -1689,9 +1635,16 @@ var o=new MutationObserver(function(){setTimeout(s,200)});o.observe(document.bod
             except Exception as e:
                 st.session_state.dat_deleted_keys = set()
         
-        # Tự động đồng bộ từ Sheet 1: thêm học viên mới và xóa học viên đã bị xóa ở Sheet 1
+        # Tối ưu hóa hiệu năng: Chỉ chạy đồng bộ O(N^2) nếu student_table thực sự thay đổi
         if st.session_state.student_table and len(st.session_state.student_table) > 0:
-            sync_sheet1_to_sheet2()
+            import hashlib
+            # Bỏ STT ra khỏi hash vì STT có thể đổi mà không ảnh hưởng data
+            table_str = str([{k: v for k, v in r.items() if k != 'STT'} for r in st.session_state.student_table])
+            current_hash = hashlib.md5(table_str.encode()).hexdigest()
+            
+            if getattr(st.session_state, 'last_student_table_hash', None) != current_hash:
+                sync_sheet1_to_sheet2()
+                st.session_state.last_student_table_hash = current_hash
 
         # Mới: Tích hợp Tra cứu DAT Website vào Sheet 2 (Giao diện hợp nhất)
         with st.expander("🌐 Tra cứu DAT Website", expanded=False):
@@ -1822,8 +1775,7 @@ var o=new MutationObserver(function(){setTimeout(s,200)});o.observe(document.bod
                     else:
                         st.warning("⚠️ Vui lòng chọn ít nhất một dòng để xóa!")
         
-        # Loại bỏ trùng lặp một lần nữa trước khi hiển thị (xử lý triệt để)
-        st.session_state.dat_table = deduplicate_dat_table(st.session_state.dat_table)
+        # (Đã loại bỏ lệnh deduplicate_dat_table chạy vô điều kiện tại đây để tránh lag O(N^2))
 
         
         # Hiển thị kết quả tra cứu lẻ nếu có
@@ -1858,7 +1810,7 @@ var o=new MutationObserver(function(){setTimeout(s,200)});o.observe(document.bod
                  else:
                      st.info("Không có dữ liệu ID Phiên học trong kết quả tìm kiếm này.")
 
-        # Loại bỏ trùng lặp một lần nữa trước khi hiển thị (xử lý triệt để)
+        # Định dạng và chuẩn bị hiển thị dữ liệu
         if 'dat_selected_rows' not in st.session_state:
             st.session_state.dat_selected_rows = []
         
@@ -1946,7 +1898,7 @@ var o=new MutationObserver(function(){setTimeout(s,200)});o.observe(document.bod
                 df_page,
                 column_config=column_config,
                 use_container_width=True,
-                height=400,
+                height=500,  # Tối ưu hóa: Cố định chiều cao
                 key=f"dat_table_editor_{st.session_state.dat_page}"
             )
             
@@ -2034,7 +1986,42 @@ with tab1:
         <h2 style="color: white; margin: 0; font-size: 1.5rem; font-weight: 700; text-shadow: 1px 1px 3px rgba(0,0,0,0.3);">🔄 Tổng hợp Dữ liệu</h2>
     </div>
     """, unsafe_allow_html=True)
+    # PHẦN MỚI: Tích hợp Upload và Đồng bộ nhanh
+    with st.expander("📤 Thêm file & Đồng bộ dữ liệu mới (XLS, XLSX)", expanded=False):
+        up_col1, up_col2 = st.columns([3, 1])
+        with up_col1:
+            tab_files = st.file_uploader("📥 Chọn một hoặc nhiều file từ máy tính", type=['xls', 'xlsx'], accept_multiple_files=True, key="sync_tab_uploader")
+        with up_col2:
+            st.markdown("<br>", unsafe_allow_html=True)
+            if st.button("🔄 Đồng bộ dữ liệu", type="primary", use_container_width=True, help="Tải file lên hệ thống và tự động cập nhật cơ sở dữ liệu"):
+                if tab_files:
+                    with st.spinner("Đang thực hiện đồng bộ toàn bộ..."):
+                        if not os.path.exists(UPLOADED_FILES_DIR):
+                            os.makedirs(UPLOADED_FILES_DIR)
+                        
+                        saved_files = []
+                        for tf in tab_files:
+                            target_path = os.path.join(UPLOADED_FILES_DIR, tf.name)
+                            # Kiểm tra nếu tên file đã tồn tại và xử lý overwrite
+                            if os.path.exists(target_path):
+                                os.remove(target_path)
+                            with open(target_path, "wb") as f_out:
+                                f_out.write(tf.getbuffer())
+                            saved_files.append(tf.name)
+                        
+                        # Gọi hàm đồng bộ toàn diện từ data_manager
+                        sync_ok, sync_msg = force_resync_all_files()
+                        if sync_ok:
+                            st.success(f"✅ Đã tải lên {len(saved_files)} file thành công! {sync_msg}")
+                            time.sleep(2)
+                            st.rerun()
+                        else:
+                            st.error(sync_msg)
+                else:
+                    st.warning("⚠️ Vui lòng chọn ít nhất một file Excel (.xls hoặc .xlsx)")
     
+    st.divider()
+
     if st.session_state.dataframes:
         st.info(f"Đang có {len(st.session_state.dataframes)} file trong bộ nhớ. Bạn có thể tổng hợp chúng lại thành một bảng duy nhất để tra cứu.")
         

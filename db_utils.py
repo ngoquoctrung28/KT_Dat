@@ -11,16 +11,9 @@ from typing import Optional, Dict, List, Tuple
 from pathlib import Path
 
 # Database path - shared between both apps
-# Professional check for Render Persistent Disk
-import os
-RENDER_DISK_PATH = "/data/users.db"
-if os.path.exists("/data") and os.access("/data", os.W_OK):
-    DB_PATH = Path(RENDER_DISK_PATH)
-    print(f"INFO: Using Render Persistent Disk at {DB_PATH}")
-else:
-    DB_PATH = Path(__file__).parent / "data" / "users.db"
-    # Ensure data directory exists
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+from config_utils import get_persistent_path
+DB_PATH = Path(get_persistent_path("users.db"))
+print(f"INFO: Database path initialized at {DB_PATH}")
 
 
 def init_database():
@@ -140,22 +133,76 @@ def init_database():
         )
     ''')
     
+    # Enable WAL mode for high concurrency
+    cursor.execute("PRAGMA journal_mode=WAL;")
+    cursor.execute("PRAGMA synchronous=NORMAL;")
+    
+    # Create indices for users
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_users_username ON users(username)")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_users_status ON users(status)")
+    
     # Create indices for faster performance
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_students_fullname ON students(full_name)")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_dat_student_cccd ON dat_records(student_cccd)")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_dat_course ON dat_records(course_name)")
     
-    # Create default admin account if not exists
-    cursor.execute("SELECT id FROM users WHERE username = 'admin'")
-    if not cursor.fetchone():
-        admin_hash = hashlib.sha256("admin123".encode()).hexdigest()
-        cursor.execute('''
-            INSERT INTO users (username, password_hash, full_name, role, status)
-            VALUES (?, ?, ?, ?, ?)
-        ''', ('admin', admin_hash, 'Administrator', 'admin', 'active'))
+    # Create default admin accounts if not exist
+    admin_accounts = [
+        ('admin', 'admin123', 'Administrator'),
+        ('admin92005', '@92005@', 'Admin 92005')
+    ]
+    
+    for username, password, full_name in admin_accounts:
+        cursor.execute("SELECT id FROM users WHERE username = ?", (username,))
+        if not cursor.fetchone():
+            h_pass = hash_password(password)
+            cursor.execute('''
+                INSERT INTO users (username, password_hash, full_name, role, status)
+                VALUES (?, ?, ?, ?, ?)
+            ''', (username, h_pass, full_name, 'admin', 'active'))
+            print(f"INFO: Created default admin account: {username}")
     
     conn.commit()
     conn.close()
+
+
+def get_db_stats() -> Dict[str, int]:
+    """Get statistics about the database records"""
+    stats = {
+        'users_total': 0,
+        'users_active': 0,
+        'users_pending': 0,
+        'students': 0,
+        'dat_records': 0,
+        'notifications': 0
+    }
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        
+        cursor.execute("SELECT COUNT(*) FROM users")
+        stats['users_total'] = cursor.fetchone()[0]
+        
+        cursor.execute("SELECT COUNT(*) FROM users WHERE status = 'active'")
+        stats['users_active'] = cursor.fetchone()[0]
+        
+        cursor.execute("SELECT COUNT(*) FROM users WHERE status = 'pending'")
+        stats['users_pending'] = cursor.fetchone()[0]
+        
+        cursor.execute("SELECT COUNT(*) FROM students")
+        stats['students'] = cursor.fetchone()[0]
+        
+        cursor.execute("SELECT COUNT(*) FROM dat_records")
+        stats['dat_records'] = cursor.fetchone()[0]
+        
+        cursor.execute("SELECT COUNT(*) FROM notifications WHERE is_read = 0")
+        stats['notifications'] = cursor.fetchone()[0]
+        
+        conn.close()
+    except Exception as e:
+        print(f"Error fetching DB stats: {e}")
+        
+    return stats
 
 
 def clear_all_training_data() -> bool:

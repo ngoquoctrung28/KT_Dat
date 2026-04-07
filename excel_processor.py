@@ -4,7 +4,7 @@ import os
 import re
 from io import BytesIO
 import json
-from ai_utils import get_openai_client
+from ai_utils import get_openai_client, normalize_nfc
 
 def extract_dat_data_from_excel(file, student_table=None):
     """Trích xuất dữ liệu từ file Excel DAT hoặc HTML với khả năng nhận diện khóa và tiêu đề thông minh."""
@@ -190,7 +190,7 @@ def extract_dat_data_from_excel(file, student_table=None):
                     if k in ['cccd', 'ma_hv']:
                         row_data[k] = clean_numeric_string(val)
                     else:
-                        row_data[k] = str(val).strip()
+                        row_data[k] = normalize_nfc(str(val)).strip()
                 else:
                     row_data[k] = ''
             
@@ -719,7 +719,7 @@ def process_student_sheet(df):
         entry = {}
         for target_key, source_col in mapping.items():
             val = row.get(source_col)
-            if pd.notna(val): entry[target_key] = str(val).strip().replace('.0', '')
+            if pd.notna(val): entry[target_key] = normalize_nfc(str(val)).strip().replace('.0', '')
             else: entry[target_key] = ''
         if entry.get('CCCD') or entry.get('Họ và tên'): results.append(entry)
     return results
@@ -754,7 +754,7 @@ def process_dat_sheet(df):
         entry = {}
         for target_key, source_col in mapping.items():
             val = row.get(source_col)
-            if pd.notna(val): entry[target_key] = str(val).strip().replace('.0', '')
+            if pd.notna(val): entry[target_key] = normalize_nfc(str(val)).strip().replace('.0', '')
             else: entry[target_key] = ''
         if entry.get('CCCD') or entry.get('Họ và tên'):
             for num_col in ['Tổng km', 'Tổng giờ', 'Đêm']:
