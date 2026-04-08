@@ -80,8 +80,8 @@ class SupabaseManager:
         except Exception as e:
             return False, f"Lỗi kết nối: {str(e)}"
 
-    def authenticate(self, username, password, current_device_id):
-        """Main authentication flow with device locking and expiration check"""
+    def authenticate(self, username, password, current_device_id, ip="unknown"):
+        """Main authentication flow with device locking, expiration check, and conflict detection"""
         # Special case for hardcoded admin
         if username == "admin92005" and password == "@92005@":
             return {"role": "admin", "status": "ok", "user": username}
@@ -106,22 +106,36 @@ class SupabaseManager:
                     return {"status": "error", "message": "Tài khoản đã hết hạn, liên hệ Admin để gia hạn."}
             except Exception: pass
         
-        # 3. Strict Device Locking (SaaS Style)
+        # 3. Strict Device Locking (Armor-Integrity Edition)
         stored_device_id = user.get('device_id')
-        if not stored_device_id:
-            # First login: Lock to this device
-            self.update_user(username, {"device_id": current_device_id})
-        elif stored_device_id != current_device_id:
-            # Violation detected: Log and reject
-            self.log_violation(username, current_device_id)
-            return {"status": "error", "message": "⚠️ Tài khoản này đã được đăng ký cho thiết bị khác. Không thể truy cập đa thiết bị!"}
         
-        # 4. Success
-        self.update_user(username, {"last_login": datetime.now().isoformat()})
+        # Detect Conflict
+        if stored_device_id and not stored_device_id.startswith("FORCE_LOGOUT") and stored_device_id != current_device_id:
+            # Multi-device attempt detected!
+            # 1. Signalling forced logout for Device A
+            self.update_user(username, {"device_id": f"FORCE_LOGOUT_{current_device_id}"})
+            # 2. Log violation for Admin
+            self.log_violation(username, current_device_id, ip, "Cảnh báo: Đăng nhập từ thiết bị lạ. Đã kích hoạt lệnh Đăng xuất kép.")
+            return {
+                "status": "conflict", 
+                "message": "⚠️ Tài khoản này đang đăng nhập ở thiết bị khác. Hệ thống đã đăng xuất cả 2 thiết bị để bảo mật. Vui lòng đăng nhập lại để xác nhận thiết bị này."
+            }
+        
+        # 4. Success / First Login / Conflict Resolved
+        # If it was a FORCE_LOGOUT signal, we clear it and set the new ID
+        final_device_id = current_device_id
+        self.update_user(username, {
+            "device_id": final_device_id,
+            "last_login": datetime.now().isoformat()
+        })
+        
+        # Log successful login with IP
+        self.log_violation(username, current_device_id, ip, "Truy cập hợp lệ.")
+        
         return {"role": user.get('role', 'user'), "status": "ok", "user": username}
 
     def check_session_integrity(self, username, current_device_id):
-        """Middleware check: ensure user is still active and device matches (Runs every rerun)"""
+        """Middleware check: ensures user is active, device matches, and detects forced logout signals"""
         if username == "admin92005": return True, "ok"
         
         user = self.get_user(username)
@@ -130,21 +144,33 @@ class SupabaseManager:
         if not user.get('is_active'):
             return False, "🔒 Tài khoản đã bị khóa hoặc hết hạn."
             
-        if user.get('device_id') != current_device_id:
-            self.log_violation(username, current_device_id)
+        stored_id = user.get('device_id')
+        
+        # Detect Forced Logout Signal (Triggered by Device B login)
+        if stored_id and stored_id.startswith("FORCE_LOGOUT"):
+            # If we are the old device, we get kicked out. 
+            # We also clear the flag to signal we are out.
+            self.update_user(username, {"device_id": None})
+            return False, "⚠️ Cảnh báo: Tài khoản của bạn vừa đăng nhập ở thiết bị khác. Bạn đã bị đăng xuất để bảo mật."
+
+        if stored_id != current_device_id:
             return False, "⚠️ Cảnh báo: Tài khoản đang được truy cập trên thiết bị khác!"
             
         return True, "ok"
 
-    def log_violation(self, username, suspicious_device_id):
-        """Logs unauthorized device attempts"""
+    def log_violation(self, username, device_id, ip="unknown", custom_msg=None):
+        """Logs security events and IP history"""
         try:
-            timestamp = datetime.now().strftime("%d/%m/%Y %H:%M")
-            violation = f"[{timestamp}] Phát hiện đăng nhập lạ: {suspicious_device_id[:12]}"
+            timestamp = datetime.now().strftime("%H:%M %d/%m/%Y")
+            msg = custom_msg or f"Phát hiện đăng nhập lạ: {device_id[:8]}"
+            log_entry = f"[{timestamp}] IP: {ip} | {msg}"
+            
             # Fetch current log
             user = self.get_user(username)
             current_log = user.get('violation_log') or ""
-            new_log = f"{violation}\n{current_log}"[:500] # Cap 500 chars
+            # Keep only the last 10 entries to stay within 500 chars
+            entries = ([log_entry] + current_log.split("\n"))[:10]
+            new_log = "\n".join(entries)
             self.update_user(username, {"violation_log": new_log})
         except: pass
 

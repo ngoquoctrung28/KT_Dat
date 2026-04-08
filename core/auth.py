@@ -166,12 +166,24 @@ def show_auth_page():
         
         st.write("") # Spacing
         if st.button("KÍCH HOẠT HỆ THỐNG", use_container_width=True, key="btn_login_exec"):
-            res = db_supabase.authenticate(u, p, device_id)
+            res = db_supabase.authenticate(u, p, device_id, ip=ip)
             if res['status'] == 'ok':
                 st.session_state.authenticated = True
                 st.session_state.user = res['user']
                 st.session_state.role = res['role']
                 st.rerun()
+            elif res['status'] == 'conflict':
+                st.markdown(f"""
+                <div style="background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; border-radius: 12px; padding: 1.5rem; margin-top: 1rem;">
+                    <div style="display: flex; align-items: center; margin-bottom: 0.5rem;">
+                        <i class="lucide-alert-triangle" style="color: #ef4444; font-size: 1.5rem; margin-right: 0.75rem;"></i>
+                        <h4 style="color: #ffffff; margin: 0; font-size: 1rem;">CẢNH BÁO BẢO MẬT</h4>
+                    </div>
+                    <p style="color: #cbd5e1; font-size: 0.85rem; margin: 0; line-height: 1.5;">
+                        {res['message']}
+                    </p>
+                </div>
+                """, unsafe_allow_html=True)
             else:
                 st.error(res['message'])
         

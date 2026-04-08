@@ -49,9 +49,10 @@ def main():
         
         is_valid, msg = db_supabase.check_session_integrity(st.session_state.user, device_id)
         if not is_valid:
+            st.session_state.authenticated = False
+            st.session_state.user = None
             st.error(msg)
             if st.button("Trở về Đăng nhập"):
-                st.session_state.authenticated = False
                 st.rerun()
             st.stop()
             
