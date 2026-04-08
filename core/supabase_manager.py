@@ -18,18 +18,19 @@ class SupabaseManager:
         }
         self.max_users = 200
 
-    def get_user_count(self) -> int:
-        """Returns the total number of users in the system"""
+    @st.cache_data(ttl=60)
+    def get_user_count(_self) -> int:
+        """Returns the total number of users in the system (Cached for 60s)"""
         try:
             params = {"select": "count", "head": "true"}
-            response = requests.get(self.url, headers=self.headers, params=params)
+            response = requests.get(_self.url, headers=_self.headers, params=params, timeout=8)
             # PostgREST returns count in Content-Range header when head=true
             content_range = response.headers.get("Content-Range")
             if content_range:
                 return int(content_range.split("/")[-1])
             
             # Fallback to normal get count
-            response = requests.get(f"{self.url}?select=id", headers=self.headers)
+            response = requests.get(f"{_self.url}?select=id", headers=_self.headers, timeout=8)
             return len(response.json())
         except Exception as e:
             try:
@@ -42,7 +43,7 @@ class SupabaseManager:
         """Fetches a single user by username"""
         try:
             url = f"{self.url}?username=eq.{username}&limit=1"
-            response = requests.get(url, headers=self.headers)
+            response = requests.get(url, headers=self.headers, timeout=8)
             data = response.json()
             return data[0] if data else None
         except Exception as e:
@@ -64,8 +65,9 @@ class SupabaseManager:
             if self.get_user(username):
                 return False, "Tài khoản đã tồn tại"
             
-            # 3. Insert
-            expires_at = (datetime.now() + timedelta(days=days)).isoformat()
+            # 3. Insert (Force GMT+7)
+            vietnam_now = datetime.utcnow() + timedelta(hours=7)
+            expires_at = (vietnam_now + timedelta(days=days)).isoformat()
             payload = {
                 "username": username,
                 "password": password,
@@ -73,7 +75,7 @@ class SupabaseManager:
                 "expires_at": expires_at,
                 "is_active": active # Default False for self-registration
             }
-            response = requests.post(self.url, headers=self.headers, data=json.dumps(payload))
+            response = requests.post(self.url, headers=self.headers, data=json.dumps(payload), timeout=8)
             if response.status_code in [200, 201]:
                 return True, "Đã đăng ký. Vui lòng chờ Admin duyệt."
             return False, f"Lỗi hệ thống: {response.status_code}"
@@ -101,7 +103,8 @@ class SupabaseManager:
         if expires_at_str:
             try:
                 expires_at = datetime.fromisoformat(expires_at_str.replace('Z', '+00:00'))
-                if datetime.now().astimezone() > expires_at.astimezone():
+                vietnam_now = datetime.utcnow() + timedelta(hours=7)
+                if vietnam_now.astimezone() > expires_at.astimezone():
                     self.update_user(username, {"is_active": False})
                     return {"status": "error", "message": "Tài khoản đã hết hạn, liên hệ Admin để gia hạn."}
             except Exception: pass
@@ -114,8 +117,8 @@ class SupabaseManager:
             # Multi-device attempt detected!
             # 1. Signalling forced logout for Device A
             self.update_user(username, {"device_id": f"FORCE_LOGOUT_{current_device_id}"})
-            # 2. Log violation for Admin
-            self.log_violation(username, current_device_id, ip, "Cảnh báo: Đăng nhập từ thiết bị lạ. Đã kích hoạt lệnh Đăng xuất kép.")
+            # 2. Log violation for Admin (optimized by passing user log)
+            self.log_violation(username, current_device_id, ip, "Cảnh báo: Đăng nhập từ thiết bị lạ. Đã kích hoạt lệnh Đăng xuất kép.", existing_log=user.get('violation_log'))
             return {
                 "status": "conflict", 
                 "message": "⚠️ Tài khoản này đang đăng nhập ở thiết bị khác. Hệ thống đã đăng xuất cả 2 thiết bị để bảo mật. Vui lòng đăng nhập lại để xác nhận thiết bị này."
@@ -124,13 +127,15 @@ class SupabaseManager:
         # 4. Success / First Login / Conflict Resolved
         # If it was a FORCE_LOGOUT signal, we clear it and set the new ID
         final_device_id = current_device_id
+        # Force GMT+7 for Last Login
+        vietnam_now = datetime.utcnow() + timedelta(hours=7)
         self.update_user(username, {
             "device_id": final_device_id,
-            "last_login": datetime.now().isoformat()
+            "last_login": vietnam_now.isoformat()
         })
         
-        # Log successful login with IP
-        self.log_violation(username, current_device_id, ip, "Truy cập hợp lệ.")
+        # Log successful login with IP (optimized)
+        self.log_violation(username, current_device_id, ip, "Truy cập hợp lệ.", existing_log=user.get('violation_log'))
         
         return {"role": user.get('role', 'user'), "status": "ok", "user": username}
 
@@ -158,16 +163,20 @@ class SupabaseManager:
             
         return True, "ok"
 
-    def log_violation(self, username, device_id, ip="unknown", custom_msg=None):
-        """Logs security events and IP history"""
+    def log_violation(self, username, device_id, ip="unknown", custom_msg=None, existing_log=None):
+        """Logs security events and IP history with Vietnam Timezone - Optimized to reduce requests"""
         try:
-            timestamp = datetime.now().strftime("%H:%M %d/%m/%Y")
+            vietnam_now = datetime.utcnow() + timedelta(hours=7)
+            timestamp = vietnam_now.strftime("%H:%M %d/%m/%Y")
             msg = custom_msg or f"Phát hiện đăng nhập lạ: {device_id[:8]}"
             log_entry = f"[{timestamp}] IP: {ip} | {msg}"
             
-            # Fetch current log
-            user = self.get_user(username)
-            current_log = user.get('violation_log') or ""
+            # Fetch current log ONLY if not provided
+            current_log = existing_log
+            if current_log is None:
+                user = self.get_user(username)
+                current_log = user.get('violation_log') or ""
+            
             # Keep only the last 10 entries to stay within 500 chars
             entries = ([log_entry] + current_log.split("\n"))[:10]
             new_log = "\n".join(entries)
@@ -179,13 +188,14 @@ class SupabaseManager:
         user = self.get_user(username)
         if not user: return False
         
+        vietnam_now = datetime.utcnow() + timedelta(hours=7)
         current_exp = user.get('expires_at')
         if current_exp:
             base_date = datetime.fromisoformat(current_exp.replace('Z', '+00:00'))
-            if base_date.astimezone() < datetime.now().astimezone():
-                base_date = datetime.now() # Start from now if already expired
+            if base_date.astimezone() < vietnam_now.astimezone():
+                base_date = vietnam_now # Start from now if already expired
         else:
-            base_date = datetime.now()
+            base_date = vietnam_now
             
         new_exp = (base_date + timedelta(days=delta_days)).isoformat()
         return self.update_user(username, {"expires_at": new_exp, "is_active": True})
@@ -194,14 +204,14 @@ class SupabaseManager:
         """Updates user fields in Supabase"""
         try:
             url = f"{self.url}?username=eq.{username}"
-            response = requests.patch(url, headers=self.headers, data=json.dumps(data))
+            response = requests.patch(url, headers=self.headers, data=json.dumps(data), timeout=8)
             return response.status_code in [200, 204]
         except Exception: return False
 
     def get_all_users(self):
         """Returns all users for admin dashboard"""
         try:
-            response = requests.get(f"{self.url}?order=created_at.desc", headers=self.headers)
+            response = requests.get(f"{self.url}?order=created_at.desc", headers=self.headers, timeout=8)
             res_data = response.json()
             return res_data if isinstance(res_data, list) else []
         except: return []
@@ -216,7 +226,7 @@ class SupabaseManager:
             
         try:
             url = f"{self.url}?username=eq.{username}"
-            resp = requests.delete(url, headers=self.headers)
+            resp = requests.delete(url, headers=self.headers, timeout=8)
             return resp.status_code in [200, 204]
         except: return False
 

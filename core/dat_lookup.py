@@ -127,15 +127,14 @@ class DatScraper:
             course = cols[4].get_text(strip=True) if len(cols) > 4 else "N/A"
             cn = course.upper()
             
-            # Dynamic targets based on class (Hạng)
-            # Default fallback
+            # Hard-Synced Targets with User Specifications
             target_km, target_hours, target_night, target_auto = 810.0, 24.0, 4.0, 3.2
             
             if "B-C" in cn or "B LÊN C" in cn:
                 target_km, target_hours, target_night = 210.0, 5.0, 1.0
-            elif "C1" in cn or "HẠNG C" in cn:
+            elif "C" in cn: # Covers C1, HẠNG C
                 target_km, target_hours, target_night = 825.0, 24.0, 1.5
-            elif "B01" in cn or "B11" in cn:
+            elif "B1" in cn: # Covers B01, B11
                 target_km, target_hours, target_night = 710.0, 12.0, 2.0
             elif "B2" in cn or "HẠNG B" in cn or " B " in cn:
                 target_km, target_hours, target_night = 810.0, 20.0, 2.0
@@ -238,41 +237,36 @@ def render_user_search_ui():
                 
                 with st.spinner("Đang truy xuất dữ liệu..."):
                     for idx, cid in enumerate(target_cids):
+                        course_name = courses.get(cid, "Đang quét...")
                         if search_all_courses:
                             progress = (idx + 1) / len(target_cids)
                             progress_bar.progress(progress)
-                            status_text.markdown(f"🔍 Đang quét khóa: `{courses[cid]}`")
                             
-                        # Search the course
-                        # We use the FIRST query to get the base results from server
-                        # Then we filter for ALL queries locally
-                        base_results = scraper.search_student(cid, search_queries[0])
-                        
-                        for r in base_results:
-                            # Check if student matches ANY of the queries
-                            # Support partial matches (substring)
-                            is_match = False
-                            for q in search_queries:
-                                q_lower = q.lower()
+                        # Professional Multi-Query Logic: Search each name independently on server
+                        for q in search_queries:
+                            status_text.markdown(f"🔍 Đang tìm `{q}` tại khóa `{course_name}`...")
+                            # Perform search for specific name 'q' in course 'cid'
+                            results = scraper.search_student(cid, q)
+                            
+                            # Filter results to strictly match the current query 'q' 
+                            # (The server sometimes returns broader results)
+                            q_lower = q.lower()
+                            for r in results:
                                 if q_lower in r['full_name'].lower() or q_lower in r['cccd']:
-                                    is_match = True
-                                    break
-                            
-                            if is_match:
-                                all_matches.append(r)
+                                    all_matches.append(r)
                     
                     # Clean up Progress UI
                     progress_bar.empty()
                     status_text.empty()
                     
-                    # De-duplicate results (by ID)
+                    # High-Efficiency De-duplication (using ID + Course as unique key)
                     unique_matches = []
-                    seen_ids = set()
+                    seen_keys = set()
                     for m in all_matches:
-                        uid = f"{m['id']}_{m['short_course']}"
-                        if uid not in seen_ids:
+                        unique_key = f"{m['id']}_{m['course']}"
+                        if unique_key not in seen_keys:
                             unique_matches.append(m)
-                            seen_ids.add(uid)
+                            seen_keys.add(unique_key)
                     
                     if unique_matches:
                         st.session_state.search_results = unique_matches
@@ -281,11 +275,11 @@ def render_user_search_ui():
                             st.session_state.selected_record = unique_matches[0]
                         else:
                             st.session_state.selected_record = None
-                            st.toast(f"Tìm thấy {len(unique_matches)} kết quả khớp!")
+                            st.toast(f"✅ Đã tìm thấy {len(unique_matches)} kết quả khớp!")
                     else:
                         st.session_state.search_results = []
                         st.session_state.selected_record = None
-                        st.error("Không tìm thấy học viên nào khớp với yêu cầu!")
+                        st.error("❌ Không tìm thấy học viên nào khớp với toàn bộ yêu cầu!")
 
     # RENDER MAIN DASHBOARD
     template_path = os.path.join("templates", "index.html")
@@ -316,13 +310,13 @@ def render_user_search_ui():
                         if st.button(f"👉 {r['full_name']}", key=f"sel_btn_{idx}", use_container_width=True, type="secondary"):
                             st.session_state.selected_record = r
                             st.rerun()
-                        st.markdown(f"<span style='color: #64748b; font-size: 0.85rem;'>🆔 CCCD: **{r['cccd']}** | 🎓 Khóa: {r['short_course']}</span>", unsafe_allow_html=True)
+                        st.markdown(f"<span style='color: #94a3b8; font-size: 0.9rem; font-weight: 500;'>🆔 CCCD: <b style='color: #ffffff;'>{r['cccd']}</b> | 🎓 Khóa: <b style='color: #38bdf8;'>{r['short_course']}</b></span>", unsafe_allow_html=True)
                     with col3:
                         pct = r['metrics']['km']['pct']
                         display_val = r['metrics']['km']['display_val']
                         display_time = r['metrics']['hours']['display_val']
                         col_text = "#10B981" if pct >= 100 else "#F59E0B"
-                        st.markdown(f"<div style='text-align:right; font-size:0.75rem; padding-top:5px;'>{display_val} - {display_time}<br><span style='color:{col_text}; font-size:1.1rem; font-weight:bold;'>{pct}%</span></div>", unsafe_allow_html=True)
+                        st.markdown(f"<div style='text-align:right; font-size:0.8rem; color: #94a3b8; font-weight: 600; padding-top:5px;'>{display_val} - {display_time}<br><span style='color:{col_text}; font-size:1.2rem; font-weight:900;'>{pct}%</span></div>", unsafe_allow_html=True)
             return # Do not render main dashboard below until selected
 
         # Logic for status text

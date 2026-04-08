@@ -2,9 +2,16 @@ import streamlit as st
 from core.supabase_manager import db_supabase, get_current_device_info
 
 def show_auth_page():
-    """Senior UI/UX Refactored Auth Portal - Luxury Armor Edition"""
-    ua, ip = get_current_device_info()
-    device_id = db_supabase.generate_device_id(ua, ip)
+    """Senior UI/UX Refactored Auth Portal - Performance Optimized Edition"""
+    
+    # 0. PERFORMANCE CACHING: Only calculate device info once per session
+    if 'device_id_cache' not in st.session_state:
+        ua, ip = get_current_device_info()
+        st.session_state.device_id_cache = db_supabase.generate_device_id(ua, ip)
+        st.session_state.ip_cache = ip
+    
+    device_id = st.session_state.device_id_cache
+    ip = st.session_state.ip_cache
 
     # 1. LUXURY ARMOR CSS (Pure White, Amber Gold, Sapphire Blue)
     st.markdown("""
@@ -166,26 +173,27 @@ def show_auth_page():
         
         st.write("") # Spacing
         if st.button("KÍCH HOẠT HỆ THỐNG", use_container_width=True, key="btn_login_exec"):
-            res = db_supabase.authenticate(u, p, device_id, ip=ip)
-            if res['status'] == 'ok':
-                st.session_state.authenticated = True
-                st.session_state.user = res['user']
-                st.session_state.role = res['role']
-                st.rerun()
-            elif res['status'] == 'conflict':
-                st.markdown(f"""
-                <div style="background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; border-radius: 12px; padding: 1.5rem; margin-top: 1rem;">
-                    <div style="display: flex; align-items: center; margin-bottom: 0.5rem;">
-                        <i class="lucide-alert-triangle" style="color: #ef4444; font-size: 1.5rem; margin-right: 0.75rem;"></i>
-                        <h4 style="color: #ffffff; margin: 0; font-size: 1rem;">CẢNH BÁO BẢO MẬT</h4>
+            with st.spinner("🔒 Đang kích hoạt giao thức bảo mật..."):
+                res = db_supabase.authenticate(u, p, device_id, ip=ip)
+                if res['status'] == 'ok':
+                    st.session_state.authenticated = True
+                    st.session_state.user = res['user']
+                    st.session_state.role = res['role']
+                    st.rerun()
+                elif res['status'] == 'conflict':
+                    st.markdown(f"""
+                    <div style="background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; border-radius: 12px; padding: 1.5rem; margin-top: 1rem;">
+                        <div style="display: flex; align-items: center; margin-bottom: 0.5rem;">
+                            <i class="lucide-alert-triangle" style="color: #ef4444; font-size: 1.5rem; margin-right: 0.75rem;"></i>
+                            <h4 style="color: #ffffff; margin: 0; font-size: 1rem;">CẢNH BÁO BẢO MẬT</h4>
+                        </div>
+                        <p style="color: #cbd5e1; font-size: 0.85rem; margin: 0; line-height: 1.5;">
+                            {res['message']}
+                        </p>
                     </div>
-                    <p style="color: #cbd5e1; font-size: 0.85rem; margin: 0; line-height: 1.5;">
-                        {res['message']}
-                    </p>
-                </div>
-                """, unsafe_allow_html=True)
-            else:
-                st.error(res['message'])
+                    """, unsafe_allow_html=True)
+                else:
+                    st.error(res['message'])
         
         st.markdown(f'<div style="text-align:center; margin-top:2.5rem; opacity:0.25;"><code style="font-size:0.6rem; color:#f59e0b;">{device_id[:32]}</code></div>', unsafe_allow_html=True)
 
@@ -217,8 +225,9 @@ def show_auth_page():
             elif reg_password != reg_confirm:
                 st.error("❌ Mật khẩu xác nhận không khớp!")
             else:
-                ok, msg = db_supabase.create_user(reg_username, reg_password)
-                if ok:
-                    st.success("🛰️ Gửi yêu cầu thành công!")
-                else:
-                    st.error(msg)
+                with st.spinner("🪐 Đang thiết lập hồ sơ trung tâm..."):
+                    ok, msg = db_supabase.create_user(reg_username, reg_password)
+                    if ok:
+                        st.success("🛰️ Gửi yêu cầu thành công!")
+                    else:
+                        st.error(msg)

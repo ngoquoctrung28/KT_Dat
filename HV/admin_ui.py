@@ -67,11 +67,22 @@ def show_admin_dashboard():
                             status_badge = "⏳ Hết hạn"
                     except: exp_dt_str = expires
 
+                # --- DATE FORMATTER ---
+                def format_vn_date(iso_str):
+                    if not iso_str or iso_str == "N/A": return "Chưa có"
+                    try:
+                        dt = datetime.fromisoformat(iso_str.replace('Z', '+00:00'))
+                        days = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"]
+                        day_vn = days[dt.weekday()]
+                        return dt.strftime(f"%H:%M - {day_vn}, %d/%m/%Y")
+                    except: return iso_str
+
                 with st.expander(f"👤 {username} | {status_badge} (Hết hạn: {exp_dt_str})"):
                     c1, c2, c3 = st.columns([2, 1, 1])
                     with c1:
                         st.markdown(f"**ID Thiết bị:** `{u.get('device_id', 'Chưa khóa')}`")
-                        st.markdown(f"**Đăng nhập cuối:** `{last_login or 'Chưa có'}`")
+                        formatted_login = format_vn_date(last_login)
+                        st.markdown(f"**Đăng nhập cuối:** <code style='letter-spacing: 2px; color: #f59e0b;'>{formatted_login}</code>", unsafe_allow_html=True)
                     
                     with c2:
                         if st.button("➕ Gia hạn +30 ngày", key=f"add_{username}"):
