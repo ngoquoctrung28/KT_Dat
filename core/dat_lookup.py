@@ -206,39 +206,86 @@ def render_user_search_ui():
             if st.button("Thử lại"): st.rerun()
             course_options = ["---"]
         else:
-            course_options = ["--- Chọn khóa học ---"] + list(courses.values())
+            course_options = ["--- Chọn khóa học ---", "🌐 Tất cả các khóa (Tìm sâu)"] + list(courses.values())
         
         selected_course = st.selectbox("Khóa học", options=course_options)
-        student_name = st.text_input("Họ và tên", placeholder="Ví dụ: An")
+        student_name = st.text_input("Họ và tên", placeholder="Ví dụ: Bình, An")
         
-        if st.button("🚀 TRA CỨU TẤT CẢ", use_container_width=True, type="primary"):
+        if st.button("🚀 TRA CỨU HỆ THỐNG", use_container_width=True, type="primary"):
             if selected_course.startswith("---") or not student_name.strip():
-                st.error("Vui lòng nhập đầy đủ!")
+                st.error("Vui lòng chọn khóa và nhập tên học viên!")
             else:
-                cid = "ALL"
-                for k, v in courses.items():
-                    if v == selected_course: cid = k; break
-                with st.spinner("Đang tìm kiếm tất cả học viên tên '{}'...".format(student_name)):
-                    all_results = scraper.search_student(cid, student_name)
+                # Parse Multiple Names
+                search_queries = [n.strip() for n in student_name.split(',')]
+                search_queries = [q for q in search_queries if q] # Filter empty
+                
+                # Determine Search Mode
+                search_all_courses = (selected_course == "🌐 Tất cả các khóa (Tìm sâu)")
+                
+                # Prepare target course list
+                target_cids = []
+                if search_all_courses:
+                    target_cids = list(courses.keys())
+                else:
+                    for k, v in courses.items():
+                        if v == selected_course:
+                            target_cids = [k]
+                            break
+                
+                all_matches = []
+                progress_bar = st.progress(0)
+                status_text = st.empty()
+                
+                with st.spinner("Đang truy xuất dữ liệu..."):
+                    for idx, cid in enumerate(target_cids):
+                        if search_all_courses:
+                            progress = (idx + 1) / len(target_cids)
+                            progress_bar.progress(progress)
+                            status_text.markdown(f"🔍 Đang quét khóa: `{courses[cid]}`")
+                            
+                        # Search the course
+                        # We use the FIRST query to get the base results from server
+                        # Then we filter for ALL queries locally
+                        base_results = scraper.search_student(cid, search_queries[0])
+                        
+                        for r in base_results:
+                            # Check if student matches ANY of the queries
+                            # Support partial matches (substring)
+                            is_match = False
+                            for q in search_queries:
+                                q_lower = q.lower()
+                                if q_lower in r['full_name'].lower() or q_lower in r['cccd']:
+                                    is_match = True
+                                    break
+                            
+                            if is_match:
+                                all_matches.append(r)
                     
-                    # Filter for name matches
-                    matches = []
-                    for r in all_results:
-                        if student_name.lower() in r['full_name'].lower() or student_name in r['cccd']:
-                            matches.append(r)
+                    # Clean up Progress UI
+                    progress_bar.empty()
+                    status_text.empty()
                     
-                    if matches:
-                        st.session_state.search_results = matches
+                    # De-duplicate results (by ID)
+                    unique_matches = []
+                    seen_ids = set()
+                    for m in all_matches:
+                        uid = f"{m['id']}_{m['short_course']}"
+                        if uid not in seen_ids:
+                            unique_matches.append(m)
+                            seen_ids.add(uid)
+                    
+                    if unique_matches:
+                        st.session_state.search_results = unique_matches
                         # Auto-select if only one
-                        if len(matches) == 1:
-                            st.session_state.selected_record = matches[0]
+                        if len(unique_matches) == 1:
+                            st.session_state.selected_record = unique_matches[0]
                         else:
                             st.session_state.selected_record = None
-                            st.toast(f"Tìm thấy {len(matches)} học viên khớp tên!")
+                            st.toast(f"Tìm thấy {len(unique_matches)} kết quả khớp!")
                     else:
                         st.session_state.search_results = []
                         st.session_state.selected_record = None
-                        st.error(f"Không tìm thấy học viên nào tên '{student_name}'!")
+                        st.error("Không tìm thấy học viên nào khớp với yêu cầu!")
 
     # RENDER MAIN DASHBOARD
     template_path = os.path.join("templates", "index.html")
