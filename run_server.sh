@@ -49,4 +49,4 @@ echo "========================================"
 echo ""
 
 # Chạy Streamlit với host 0.0.0.0 để lắng nghe trên tất cả interface
-streamlit run app.py --server.address 0.0.0.0 --server.port 8501
+streamlit run main.py --server.address 0.0.0.0 --server.port 8501
