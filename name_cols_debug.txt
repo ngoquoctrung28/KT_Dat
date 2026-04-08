@@ -1,4 +1,0 @@
-DF Columns: ['Khóa', 'Tên học viên']
-Name Cols: ['Tên học viên']
-Checking Col: Tên học viên
-Values: ['Nguyễn Văn A', 'Lê Minh Huy', 'Trần Thị B']
