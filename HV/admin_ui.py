@@ -25,44 +25,60 @@ def show_admin_dashboard():
     total = len(users)
     active = len([u for u in users if u.get('is_active')])
     pending = len([u for u in users if not u.get('is_active') and not u.get('last_login')])
+    locked = total - active - pending
     
-    cols = st.columns(3)
+    cols = st.columns(4)
     cols[0].markdown(f'<div class="admin-stat-card"><h3>👥 Tổng User</h3><h2>{total}</h2><p>/ 200</p></div>', unsafe_allow_html=True)
-    cols[1].markdown(f'<div class="admin-stat-card"><h3>✅ Hoạt động</h3><h2>{active}</h2></div>', unsafe_allow_html=True)
+    cols[1].markdown(f'<div class="admin-stat-card" style="border-color: #10b981"><h3>✅ Hoạt động</h3><h2 style="color: #10b981">{active}</h2></div>', unsafe_allow_html=True)
     cols[2].markdown(f'<div class="admin-stat-card" style="border-color: #f59e0b"><h3>⏳ Chờ duyệt</h3><h2 style="color: #f59e0b">{pending}</h2></div>', unsafe_allow_html=True)
+    cols[3].markdown(f'<div class="admin-stat-card" style="border-color: #ef4444"><h3>🔒 Đã khóa</h3><h2 style="color: #ef4444">{locked}</h2></div>', unsafe_allow_html=True)
     
     st.divider()
     
-    tabs = st.tabs(["👤 Tài khoản hoạt động", "✨ Duyệt đăng ký", "🚩 Nhật ký vi phạm"])
+    tabs = st.tabs(["👥 Quản lý Thành viên", "✨ Duyệt đăng ký", "🚩 Nhật ký vi phạm"])
     
-    # --- TAB 1: ACTIVE ACCOUNTS ---
+    # --- TAB 1: MEMBERSHIP MANAGEMENT ---
     with tabs[0]:
         st.subheader("📋 Danh sách thành viên")
-        active_list = [u for u in users if u.get('is_active')]
-        if not active_list:
-            st.info("Chưa có tài khoản nào hoạt động.")
+        # Show all users who have been approved (either currently active OR have a login history)
+        member_list = [u for u in users if u.get('is_active') or u.get('last_login')]
+        
+        if not member_list:
+            st.info("Chưa có tài khoản nào được kích hoạt.")
         else:
-            for u in active_list:
+            for u in member_list:
                 username = u.get('username')
                 expires = u.get('expires_at', 'N/A')
+                is_active = u.get('is_active', False)
+                last_login = u.get('last_login')
+                
+                # Determine Badge & Status
+                status_badge = "✅ Hoạt động"
+                if not is_active:
+                    status_badge = "🔒 Đã khóa"
+                
+                # Check Expiry
+                exp_dt_str = "N/A"
                 if expires != 'N/A':
                     try:
-                        exp_dt = datetime.fromisoformat(expires.replace('Z', '+00:00')).strftime("%d/%m/%Y")
-                    except: exp_dt = expires
-                else: exp_dt = "N/A"
-                
-                with st.expander(f"👤 {username} (Hết hạn: {exp_dt})"):
+                        exp_dt = datetime.fromisoformat(expires.replace('Z', '+00:00'))
+                        exp_dt_str = exp_dt.strftime("%d/%m/%Y")
+                        if exp_dt.astimezone() < datetime.now().astimezone() and is_active:
+                            status_badge = "⏳ Hết hạn"
+                    except: exp_dt_str = expires
+
+                with st.expander(f"👤 {username} | {status_badge} (Hết hạn: {exp_dt_str})"):
                     c1, c2, c3 = st.columns([2, 1, 1])
                     with c1:
                         st.markdown(f"**ID Thiết bị:** `{u.get('device_id', 'Chưa khóa')}`")
-                        st.markdown(f"**Đăng nhập cuối:** `{u.get('last_login', 'Chưa có')}`")
+                        st.markdown(f"**Đăng nhập cuối:** `{last_login or 'Chưa có'}`")
                     
                     with c2:
-                        if st.button("➕ Hết hạn +30 ngày", key=f"add_{username}"):
+                        if st.button("➕ Gia hạn +30 ngày", key=f"add_{username}"):
                             if db_supabase.update_expiration(username, 30):
                                 st.success("Đã gia hạn!")
                                 st.rerun()
-                        if st.button("➖ Hết hạn -30 ngày", key=f"sub_{username}"):
+                        if st.button("➖ Trừ -30 ngày", key=f"sub_{username}"):
                             if db_supabase.update_expiration(username, -30):
                                 st.success("Đã trừ ngày!")
                                 st.rerun()
@@ -72,10 +88,18 @@ def show_admin_dashboard():
                             if db_supabase.update_user(username, {"device_id": None}):
                                 st.success("Đã reset!")
                                 st.rerun()
-                        if st.button("🔒 Khóa User", key=f"lock_{username}", type="secondary"):
-                            if db_supabase.update_user(username, {"is_active": False}):
-                                st.warning("Đã khóa!")
-                                st.rerun()
+                        
+                        if is_active:
+                            if st.button("🔒 Khóa User", key=f"lock_{username}", type="secondary"):
+                                if db_supabase.update_user(username, {"is_active": False}):
+                                    st.warning("Đã khóa!")
+                                    st.rerun()
+                        else:
+                            if st.button("🔓 Mở khóa", key=f"unlock_{username}", type="primary"):
+                                if db_supabase.update_user(username, {"is_active": True}):
+                                    st.success("Đã mở khóa!")
+                                    st.rerun()
+                                    
                         if st.button("🗑️ Xóa Vĩnh viễn", key=f"del_{username}", type="primary"):
                             st.session_state[f"confirm_del_{username}"] = True
                         
