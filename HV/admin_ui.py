@@ -35,7 +35,7 @@ def show_admin_dashboard():
     
     st.divider()
     
-    tabs = st.tabs(["👥 Quản lý Thành viên", "✨ Duyệt đăng ký", "🚩 Nhật ký vi phạm"])
+    tabs = st.tabs(["👥 Quản lý Thành viên", "✨ Duyệt đăng ký", "🔄 Đồng bộ Dữ liệu", "🚩 Nhật ký vi phạm"])
     
     # --- TAB 1: MEMBERSHIP MANAGEMENT ---
     with tabs[0]:
@@ -158,8 +158,87 @@ def show_admin_dashboard():
                                 st.session_state[f"confirm_rej_{u_name}"] = False
                                 st.rerun()
 
-    # --- TAB 3: VIOLATION LOG ---
+    # --- TAB 3: DATA SYNCHRONIZATION (Middleware DB Management) ---
     with tabs[2]:
+        st.subheader("🔄 Hệ thống Đồng bộ Dữ liệu DAT")
+        st.info("💡 Hệ thống sẽ tự động quét dữ liệu từ Server Taydo và lưu về Database riêng để User tra cứu siêu tốc.")
+        
+        sync_users = [u for u in users if u.get('is_active')]
+        
+        # 1. Global Sync Button
+        col_s1, col_s2 = st.columns([3, 1])
+        with col_s1:
+            st.markdown(f"**Tổng số học viên sẵn sàng đồng bộ:** `{len([u for u in sync_users if u.get('cccd')])}`")
+        with col_s2:
+            if st.button("🚀 ĐỒNG BỘ TOÀN CẦU", use_container_width=True, type="primary"):
+                st.session_state.start_global_sync = True
+        
+        if st.session_state.get('start_global_sync'):
+            from core.dat_lookup import DatScraper
+            scraper = DatScraper()
+            targets = [u for u in sync_users if u.get('cccd')]
+            
+            progress_bar = st.progress(0)
+            status_text = st.empty()
+            
+            success_count = 0
+            for idx, u in enumerate(targets):
+                name = u.get('username')
+                cccd = u.get('cccd')
+                status_text.markdown(f"🛰️ Đang đồng bộ: **{name}** ({cccd})...")
+                
+                # Perform Scrape
+                results = scraper.search_student("ALL", cccd)
+                if results:
+                    # Filter for exact CCCD match
+                    match = next((r for r in results if r['cccd'] == cccd), None)
+                    if match:
+                        if db_supabase.update_student_cache(name, match):
+                            success_count += 1
+                
+                progress_bar.progress((idx + 1) / len(targets))
+            
+            st.success(f"✅ Đã cập nhật xong {success_count}/{len(targets)} học viên!")
+            st.session_state.start_global_sync = False
+            st.rerun()
+
+        st.divider()
+        
+        # 2. User-specific Sync & CCCD Editing
+        for u in sync_users:
+            u_name = u.get('username')
+            u_cccd = u.get('cccd', '')
+            u_last = u.get('last_cache_update')
+            
+            with st.expander(f"👤 {u_name} | {'✅ Đã có CCCD' if u_cccd else '⚠ Thiếu CCCD'}"):
+                c_a, c_b = st.columns([3, 1])
+                with c_a:
+                    new_cccd = st.text_input("Mã định danh (CCCD)", value=u_cccd, key=f"edit_cccd_{u_name}")
+                    if u_last:
+                        # Simple format
+                        dt_last = datetime.fromisoformat(u_last.replace('Z', '+00:00'))
+                        st.caption(f"Cập nhật cuối: {dt_last.strftime('%H:%M - %d/%m/%Y')}")
+                    else:
+                        st.caption("Chưa bao giờ đồng bộ.")
+                with c_b:
+                    st.write("") # Padding
+                    if st.button("Lưu & Đồng bộ", key=f"save_sync_{u_name}", use_container_width=True):
+                        # 1. Update CCCD in DB
+                        db_supabase.update_user(u_name, {"cccd": new_cccd})
+                        # 2. Immediate Sync
+                        from core.dat_lookup import DatScraper
+                        s = DatScraper()
+                        res = s.search_student("ALL", new_cccd)
+                        m = next((r for r in res if r['cccd'] == new_cccd), None)
+                        if m:
+                            db_supabase.update_student_cache(u_name, m)
+                            st.success("OK!")
+                        else:
+                            st.warning("Không tìm thấy dữ liệu trên Taydo")
+                        st.rerun()
+
+    # --- TAB 4: VIOLATION LOG ---
+    with tabs[3]:
         st.subheader("🚩 Cảnh báo đăng nhập đa thiết bị")
         violation_list = [u for u in users if u.get('violation_log')]
         if not violation_list:

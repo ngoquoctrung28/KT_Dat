@@ -226,7 +226,10 @@ def show_auth_page():
                 st.error("❌ Mật khẩu xác nhận không khớp!")
             else:
                 with st.spinner("🪐 Đang thiết lập hồ sơ trung tâm..."):
-                    ok, msg = db_supabase.create_user(reg_username, reg_password)
+                    ok, msg = db_supabase.create_user(
+                        reg_username, reg_password, 
+                        cccd=cccd, full_name=reg_fullname
+                    )
                     if ok:
                         st.success("🛰️ Gửi yêu cầu thành công!")
                     else:

@@ -7,6 +7,8 @@ import os
 import io
 import jinja2
 import streamlit.components.v1 as components
+import concurrent.futures
+import threading
 
 def format_duration(hours_float):
     """Converts decimal hours to HhMMp format (e.g., 1.95 -> 1h57p)"""
@@ -26,6 +28,11 @@ def format_km(km_float):
         return f"{km_float:,.2f} km"
     except:
         return "0.00 km"
+
+# --- GLOBAL CONCURRENCY CONTROL ---
+# This ensures that even with 200 users, only 10 simultaneous requests hit the target server.
+# This prevents IP bans and high RAM usage spikes.
+GLOBAL_SCRAPE_SEMAPHORE = threading.Semaphore(10)
 
 class DatScraper:
     """Core Scraper logic for Taydo Store with Avatar & Progress Metrics"""
@@ -47,15 +54,15 @@ class DatScraper:
             self.session.headers.update({
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
             })
-            self.session.get(self.LOGIN_URL)
+            self.session.get(self.LOGIN_URL, timeout=10)
             login_data = {
                 'txtTaiKhoan': self.username,
                 'txtMatKhau': self.password,
                 'txtSubmit': 'Đăng Nhập'
             }
-            response = self.session.post(self.LOGIN_URL, data=login_data)
+            response = self.session.post(self.LOGIN_URL, data=login_data, timeout=10)
             if response.status_code == 200:
-                search_page_resp = self.session.get(self.SEARCH_PAGE_URL)
+                search_page_resp = self.session.get(self.SEARCH_PAGE_URL, timeout=10)
                 if "TRA CỨU KẾT QUẢ DAT" in search_page_resp.text:
                     self.is_logged_in = True
                     return True, "Success"
@@ -67,7 +74,7 @@ class DatScraper:
         if not self.is_logged_in:
             self.login()
         try:
-            r = self.session.get(self.SEARCH_PAGE_URL)
+            r = self.session.get(self.SEARCH_PAGE_URL, timeout=10)
             script_match = re.search(r'ListKhoaHoc\s*=\s*(\{.*?\});', r.text, re.DOTALL)
             if script_match:
                 js_obj = script_match.group(1)
@@ -85,16 +92,33 @@ class DatScraper:
         except: return {}
 
     def search_student(self, course_id="ALL", query=""):
+        """Search student with Global Throttling to handle high concurrency"""
         if not self.is_logged_in:
             self.login()
-        try:
-            search_data = {'submitGetHV': course_id, 'DsKhoaHoc': course_id, 'MaDK': query}
-            if not self.courses: self.get_courses()
-            for cid, cname in self.courses.items():
-                search_data[f'ListKhoaHoc[{cid}]'] = cname
-            response = self.session.post(self.API_URL, data=search_data)
-            return self.parse_student_results(response.text)
-        except: return []
+        
+        # Use SEMAPHORE to regulate 200+ users
+        with GLOBAL_SCRAPE_SEMAPHORE:
+            try:
+                search_data = {'submitGetHV': course_id, 'DsKhoaHoc': course_id, 'MaDK': query}
+                if not self.courses: self.get_courses()
+                for cid, cname in self.courses.items():
+                    search_data[f'ListKhoaHoc[{cid}]'] = cname
+                
+                # Hardened timeout for high-concurrency stability
+                response = self.session.post(self.API_URL, data=search_data, timeout=15)
+                return self.parse_student_results(response.text)
+            except Exception as e:
+                print(f"DEBUG: Scrape Error: {e}")
+                return []
+
+# --- CACHING LAYER ---
+# This ensures that if 200 users search for the same student, 
+# we only hit the target server ONCE.
+@st.cache_data(ttl=300, show_spinner=False)
+def fetch_dat_server_data(username, password, course_id, query):
+    """Standalone cached function to bridge between the scraper and UI"""
+    temp_scraper = DatScraper(username, password)
+    return temp_scraper.search_student(course_id, query)
 
     def parse_student_results(self, html):
         if not html: return []
@@ -208,16 +232,42 @@ def render_user_search_ui():
             course_options = ["--- Chọn khóa học ---", "🌐 Tất cả các khóa (Tìm sâu)"] + list(courses.values())
         
         selected_course = st.selectbox("Khóa học", options=course_options)
-        student_name = st.text_input("Họ và tên", placeholder="Ví dụ: Bình, An")
+        student_name = st.text_input("Họ và tên hoặc CCCD", placeholder="Ví dụ: Bình, An")
         
         if st.button("🚀 TRA CỨU HỆ THỐNG", use_container_width=True, type="primary"):
             if selected_course.startswith("---") or not student_name.strip():
                 st.error("Vui lòng chọn khóa và nhập tên học viên!")
             else:
+                # 1. HYBRID SEARCH: Check local cache database first for registered users
+                # This makes searching for our own students INSTANT.
+                from core.supabase_manager import db_supabase
+                local_users = db_supabase.get_all_users()
+                
                 # Parse Multiple Names
                 search_queries = [n.strip() for n in student_name.split(',')]
                 search_queries = [q for q in search_queries if q] # Filter empty
                 
+                # Search targets
+                all_matches = []
+                
+                # Check for matches in our own Supabase DB first
+                for q in search_queries:
+                    q_clean = q.strip().replace(" ", "").upper()
+                    for u in local_users:
+                        u_cccd = u.get('cccd', '').strip()
+                        u_name = u.get('full_name_real', u.get('username', '')).upper()
+                        
+                        # Match by CCCD or Name (relaxed match)
+                        if (u_cccd and q_clean == u_cccd.replace(" ", "")) or (q.upper() in u_name):
+                            cache = u.get('metrics_cache')
+                            if cache:
+                                # Found in cache! Add to results
+                                # Mark it as cached for UI later
+                                cache['_is_cached'] = True
+                                cache['_last_update'] = u.get('last_cache_update')
+                                all_matches.append(cache)
+
+                # 2. PERFORM LIVE SCRAPE for remaining queries/missing data
                 # Determine Search Mode
                 search_all_courses = (selected_course == "🌐 Tất cả các khóa (Tìm sâu)")
                 
@@ -236,24 +286,44 @@ def render_user_search_ui():
                 status_text = st.empty()
                 
                 with st.spinner("Đang truy xuất dữ liệu..."):
-                    for idx, cid in enumerate(target_cids):
-                        course_name = courses.get(cid, "Đang quét...")
-                        if search_all_courses:
-                            progress = (idx + 1) / len(target_cids)
-                            progress_bar.progress(progress)
-                            
-                        # Professional Multi-Query Logic: Search each name independently on server
+                    # Create a list of capture tasks for parallel execution
+                    search_tasks = []
+                    for cid in target_cids:
                         for q in search_queries:
-                            status_text.markdown(f"🔍 Đang tìm `{q}` tại khóa `{course_name}`...")
-                            # Perform search for specific name 'q' in course 'cid'
-                            results = scraper.search_student(cid, q)
+                            search_tasks.append((cid, q))
+                    
+                    total_tasks = len(search_tasks)
+                    status_text.markdown(f"🚀 **Đang phân tích {total_tasks} luồng dữ liệu song song...**")
+                    
+                    # Execute in Parallel using ThreadPoolExecutor
+                    # 10 workers ensures speed without overwhelming the server
+                    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
+                        # Helper for cached parallel search (internal usage)
+                        def cached_search(c, q):
+                            # Use the global cached function to reduce server load
+                            return fetch_dat_server_data(scraper.username, scraper.password, c, q)
+
+                        # Map search function to each task
+                        future_to_task = {executor.submit(cached_search, task[0], task[1]): task for task in search_tasks}
+                        
+                        completed = 0
+                        for future in concurrent.futures.as_completed(future_to_task):
+                            completed += 1
+                            task_cid, task_q = future_to_task[future]
                             
-                            # Filter results to strictly match the current query 'q' 
-                            # (The server sometimes returns broader results)
-                            q_lower = q.lower()
-                            for r in results:
-                                if q_lower in r['full_name'].lower() or q_lower in r['cccd']:
-                                    all_matches.append(r)
+                            try:
+                                results = future.result()
+                                q_lower = task_q.lower()
+                                for r in results:
+                                    # Secondary strict filter for quality
+                                    if q_lower in r['full_name'].lower() or q_lower in r['cccd']:
+                                        all_matches.append(r)
+                            except Exception as e:
+                                print(f"DEBUG: Search error for {task_q} in {task_cid}: {e}")
+                            
+                            # Update progress periodically to keep the connection alive
+                            if search_all_courses:
+                                progress_bar.progress(completed / total_tasks)
                     
                     # Clean up Progress UI
                     progress_bar.empty()
@@ -265,6 +335,8 @@ def render_user_search_ui():
                     for m in all_matches:
                         unique_key = f"{m['id']}_{m['course']}"
                         if unique_key not in seen_keys:
+                            if m.get('_is_cached'):
+                                st.toast(f"⚡ Đã lấy dữ liệu lưu trữ cho {m['full_name']}")
                             unique_matches.append(m)
                             seen_keys.add(unique_key)
                     
@@ -330,6 +402,16 @@ def render_user_search_ui():
             )
             status_text = "✨ Hoàn thành DAT" if is_completed else "⏳ Chưa hoàn thành DAT"
             status_class = "text-mint border-mint/30 bg-mint/20" if is_completed else "text-accent border-accent/30 bg-accent/20"
+            
+            # Show cache info if available
+            if rec.get('_is_cached'):
+                last_up = ""
+                if rec.get('_last_update'):
+                    try:
+                        dt = datetime.fromisoformat(rec['_last_update'].replace('Z', '+00:00'))
+                        last_up = f" (Cập nhật: {dt.strftime('%H:%M %d/%m')})"
+                    except: pass
+                st.markdown(f"<div style='text-align:center; color:#94a3b8; font-size:0.8rem; margin-top:-20px; margin-bottom:10px;'>⚡ Dữ liệu từ kho lưu trữ riêng{last_up}</div>", unsafe_allow_html=True)
         else:
             status_text = ""
             status_class = ""

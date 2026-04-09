@@ -53,8 +53,8 @@ class SupabaseManager:
                 pass
             return None
 
-    def create_user(self, username, password, role='user', days=30, active=False):
-        """Creates a new user with expiration and limit check"""
+    def create_user(self, username, password, cccd=None, full_name=None, role='user', days=30, active=False):
+        """Creates a new user with CCCD and full name linkage"""
         try:
             # 1. Check limit
             current_count = self.get_user_count()
@@ -71,6 +71,8 @@ class SupabaseManager:
             payload = {
                 "username": username,
                 "password": password,
+                "cccd": cccd,
+                "full_name_real": full_name,
                 "role": role,
                 "expires_at": expires_at,
                 "is_active": active # Default False for self-registration
@@ -229,6 +231,23 @@ class SupabaseManager:
             resp = requests.delete(url, headers=self.headers, timeout=8)
             return resp.status_code in [200, 204]
         except: return False
+
+    def update_student_cache(self, username, metrics_data):
+        """Stores student DAT results in Supabase for instant retrieval (Middle-ware DB)"""
+        vietnam_now = datetime.utcnow() + timedelta(hours=7)
+        data = {
+            "metrics_cache": metrics_data, # This is a JSON blob
+            "last_cache_update": vietnam_now.isoformat()
+        }
+        return self.update_user(username, data)
+
+    def get_users_for_sync(self):
+        """Returns list of active users with a valid CCCD for synchronization"""
+        try:
+            url = f"{self.url}?is_active=eq.true&cccd=not.is.null"
+            response = requests.get(url, headers=self.headers, timeout=8)
+            return [u for u in response.json() if u.get('cccd')]
+        except: return []
 
     @staticmethod
     def generate_device_id(user_agent, ip):
