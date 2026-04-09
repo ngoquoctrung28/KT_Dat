@@ -9,6 +9,7 @@ import jinja2
 import streamlit.components.v1 as components
 import concurrent.futures
 import threading
+import unicodedata
 
 def format_duration(hours_float):
     """Converts decimal hours to HhMMp format (e.g., 1.95 -> 1h57p)"""
@@ -28,6 +29,22 @@ def format_km(km_float):
         return f"{km_float:,.2f} km"
     except:
         return "0.00 km"
+
+def normalize_text(s, accent_insensitive=False):
+    """Normalizes string for robust matching: NFC, lowercase, single-spaced"""
+    if not s: return ""
+    # 1. Unicode Normalization (NFC)
+    s = unicodedata.normalize('NFC', str(s))
+    # 2. Lowercase & Whitespace
+    s = " ".join(s.lower().split())
+    
+    if accent_insensitive:
+        # Decompose for accent removal
+        s = unicodedata.normalize('NFD', s)
+        s = "".join([c for c in s if unicodedata.category(c) != 'Mn'])
+        s = s.replace('đ', 'd')
+        return unicodedata.normalize('NFC', s)
+    return s
 
 # --- GLOBAL CONCURRENCY CONTROL ---
 # This ensures that even with 200 users, only 10 simultaneous requests hit the target server.
@@ -106,20 +123,19 @@ class DatScraper:
                 
                 # Hardened timeout for high-concurrency stability
                 response = self.session.post(self.API_URL, data=search_data, timeout=15)
-                return self.parse_student_results(response.text)
+                results = self.parse_student_results(response.text)
+                
+                # --- FALLBACK LOGIC ---
+                # If no results, try with submitGetHV="Xem" (often required by these portals)
+                if not results and search_data.get('submitGetHV') != "Xem":
+                    search_data['submitGetHV'] = "Xem"
+                    response = self.session.post(self.API_URL, data=search_data, timeout=15)
+                    results = self.parse_student_results(response.text)
+                
+                return results
             except Exception as e:
-                print(f"DEBUG: Scrape Error: {e}")
+                # Silently fail in thread
                 return []
-
-# --- CACHING LAYER ---
-# This ensures that if 200 users search for the same student, 
-# we only hit the target server ONCE.
-@st.cache_data(ttl=300, show_spinner=False)
-def fetch_dat_server_data(username, password, course_id, query):
-    """Standalone cached function to bridge between the scraper and UI"""
-    temp_scraper = DatScraper(username, password)
-    return temp_scraper.search_student(course_id, query)
-
     def parse_student_results(self, html):
         if not html: return []
         tr_parts = re.split(r'(?i)<tr', html)
@@ -208,6 +224,15 @@ def fetch_dat_server_data(username, password, course_id, query):
             })
         return results
 
+# --- CACHING LAYER ---
+# This ensures that if 200 users search for the same student, 
+# we only hit the target server ONCE.
+@st.cache_data(ttl=300, show_spinner=False)
+def fetch_dat_server_data(username, password, course_id, query):
+    """Standalone cached function to bridge between the scraper and UI"""
+    temp_scraper = DatScraper(username, password)
+    return temp_scraper.search_student(course_id, query)
+
 def render_user_search_ui():
     """Unified Premium Search UI supporting Multi-Student Results"""
     if 'scraper' not in st.session_state:
@@ -252,17 +277,26 @@ def render_user_search_ui():
                 
                 # Check for matches in our own Supabase DB first
                 for q in search_queries:
-                    q_clean = q.strip().replace(" ", "").upper()
+                    q_norm = normalize_text(q)
+                    q_no_accent = normalize_text(q, True)
+                    
                     for u in local_users:
                         u_cccd = u.get('cccd', '').strip()
-                        u_name = u.get('full_name_real', u.get('username', '')).upper()
+                        u_name_real = u.get('full_name_real', u.get('username', ''))
+                        u_name_norm = normalize_text(u_name_real)
+                        u_name_no_accent = normalize_text(u_name_real, True)
                         
-                        # Match by CCCD or Name (relaxed match)
-                        if (u_cccd and q_clean == u_cccd.replace(" ", "")) or (q.upper() in u_name):
+                        # Match by CCCD or Name (robust match)
+                        is_match = (
+                            (u_cccd and q_norm.replace(" ", "") == u_cccd.replace(" ", "")) or 
+                            (q_norm in u_name_norm) or 
+                            (len(q_no_accent) > 3 and q_no_accent in u_name_no_accent) # Fuzzy match if query is long enough
+                        )
+                        
+                        if is_match:
                             cache = u.get('metrics_cache')
                             if cache:
                                 # Found in cache! Add to results
-                                # Mark it as cached for UI later
                                 cache['_is_cached'] = True
                                 cache['_last_update'] = u.get('last_cache_update')
                                 all_matches.append(cache)
@@ -280,8 +314,7 @@ def render_user_search_ui():
                         if v == selected_course:
                             target_cids = [k]
                             break
-                
-                all_matches = []
+
                 progress_bar = st.progress(0)
                 status_text = st.empty()
                 
@@ -313,13 +346,25 @@ def render_user_search_ui():
                             
                             try:
                                 results = future.result()
-                                q_lower = task_q.lower()
+                                q_norm = normalize_text(task_q)
+                                q_no_accent = normalize_text(task_q, True)
+                                
                                 for r in results:
-                                    # Secondary strict filter for quality
-                                    if q_lower in r['full_name'].lower() or q_lower in r['cccd']:
+                                    r_name_norm = normalize_text(r['full_name'])
+                                    r_name_no_accent = normalize_text(r['full_name'], True)
+                                    r_cccd = r['cccd'].replace(" ", "")
+                                    
+                                    # Secondary robust filter for quality
+                                    is_match = (
+                                        (q_norm in r_name_norm) or 
+                                        (q_norm.replace(" ", "") in r_cccd) or
+                                        (len(q_no_accent) > 3 and q_no_accent in r_name_no_accent)
+                                    )
+                                    
+                                    if is_match:
                                         all_matches.append(r)
                             except Exception as e:
-                                print(f"DEBUG: Search error for {task_q} in {task_cid}: {e}")
+                                pass
                             
                             # Update progress periodically to keep the connection alive
                             if search_all_courses:
