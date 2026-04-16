@@ -42,6 +42,6 @@ def show_user_management_supabase():
                         db_supabase.update_user(row['username'], {"expires_at": new_expiry, "is_active": True})
                         st.rerun()
                     if bc4.button("Xóa", key=f"del_{row['username']}"):
-                        db_supabase.delete_user(row['username'])
+                        db_supabase.delete_user(row['username'], manual_confirm=True)
                         st.rerun()
             st.divider()

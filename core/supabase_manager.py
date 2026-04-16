@@ -53,8 +53,8 @@ class SupabaseManager:
                 pass
             return None
 
-    def create_user(self, username, password, cccd=None, full_name=None, role='user', days=30, active=False):
-        """Creates a new user with CCCD and full name linkage"""
+    def create_user(self, username, password, cccd=None, full_name=None, phone=None, role='user', days=30, active=False):
+        """Creates a new user with CCCD and full name linkage, with fallback for old DB schemas"""
         try:
             # 1. Check limit
             current_count = self.get_user_count()
@@ -68,19 +68,49 @@ class SupabaseManager:
             # 3. Insert (Force GMT+7)
             vietnam_now = datetime.utcnow() + timedelta(hours=7)
             expires_at = (vietnam_now + timedelta(days=days)).isoformat()
+            created_at = vietnam_now.isoformat()
+            
+            # Payload đầy đủ (mặc định)
             payload = {
                 "username": username,
                 "password": password,
                 "cccd": cccd,
                 "full_name_real": full_name,
+                "phone": phone,
                 "role": role,
                 "expires_at": expires_at,
+                "created_at": created_at,
                 "is_active": active # Default False for self-registration
             }
             response = requests.post(self.url, headers=self.headers, data=json.dumps(payload), timeout=8)
+            
             if response.status_code in [200, 201]:
                 return True, "Đã đăng ký. Vui lòng chờ Admin duyệt."
-            return False, f"Lỗi hệ thống: {response.status_code}"
+            
+            # Nếu có lỗi, kiểm tra chi tiết lỗi 400
+            try:
+                error_data = response.json()
+                # FALLBACK: Nếu thiếu cột trên Supabase (vd: cccd), thử lại với payload cơ sở
+                if error_data.get('code') == 'PGRST204':
+                    fallback_payload = {
+                        "username": username,
+                        "password": password,
+                        "role": role,
+                        "expires_at": expires_at,
+                        "created_at": created_at,
+                        "is_active": active
+                    }
+                    fallback_response = requests.post(self.url, headers=self.headers, data=json.dumps(fallback_payload), timeout=8)
+                    if fallback_response.status_code in [200, 201]:
+                        return True, "Đã đăng ký thành công (Chế độ Cơ Bản do DB chưa được cập nhật cột CCCD/Phone). Vui lòng chờ duyệt."
+                    
+                    return False, f"Lỗi DB (Đã thử Fallback nhưng vẫn thất bại): {error_data.get('message')}. Hãy cập nhật bảng users."
+                
+                error_detail = response.text
+            except:
+                error_detail = response.text
+                
+            return False, f"Lỗi hệ thống: {response.status_code} - {error_detail}"
         except Exception as e:
             return False, f"Lỗi kết nối: {str(e)}"
 

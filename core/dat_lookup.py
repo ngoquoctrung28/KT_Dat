@@ -236,7 +236,8 @@ def fetch_dat_server_data(username, password, course_id, query):
 def render_user_search_ui():
     """Unified Premium Search UI supporting Multi-Student Results"""
     if 'scraper' not in st.session_state:
-        st.session_state.scraper = DatScraper()
+        from dat_engine_pro import DatEnginePro
+        st.session_state.scraper = DatEnginePro().s1
     if 'search_results' not in st.session_state:
         st.session_state.search_results = []
     if 'selected_record' not in st.session_state:
@@ -246,8 +247,15 @@ def render_user_search_ui():
     
     with st.sidebar:
         st.markdown("### 🔎 Tra cứu học viên")
-        with st.spinner("Đang tải khóa học..."):
+        courses = {}
+        with st.status("📡 Đang kết nối Server...", expanded=False) as status:
             courses = scraper.get_courses()
+            if courses:
+                status.update(label="✅ Đã tải danh sách khóa", state="complete")
+            else:
+                status.update(label="❌ Không thể lấy danh sách khóa!", state="error")
+                if st.button("🔄 Thử lại"):
+                    st.rerun()
         
         if not courses:
             st.error("Không thể lấy danh sách khóa!")
@@ -257,7 +265,7 @@ def render_user_search_ui():
             course_options = ["--- Chọn khóa học ---", "🌐 Tất cả các khóa (Tìm sâu)"] + list(courses.values())
         
         selected_course = st.selectbox("Khóa học", options=course_options)
-        student_name = st.text_input("Họ và tên hoặc CCCD", placeholder="Ví dụ: Bình, An")
+        student_name = st.text_input("Họ và tên học viên", placeholder="Ví dụ: Lê Thị Tố Trang")
         
         if st.button("🚀 TRA CỨU HỆ THỐNG", use_container_width=True, type="primary"):
             if selected_course.startswith("---") or not student_name.strip():
@@ -296,6 +304,13 @@ def render_user_search_ui():
                         if is_match:
                             cache = u.get('metrics_cache')
                             if cache:
+                                # Recalculate percentages to override any capped values in cache
+                                if 'metrics' in cache:
+                                    for m_key in ['km', 'hours', 'night', 'auto']:
+                                        m_data = cache['metrics'].get(m_key)
+                                        if m_data and m_data.get('target', 0) > 0:
+                                            m_data['pct'] = int((m_data.get('val', 0) / m_data['target']) * 100)
+                                            
                                 # Found in cache! Add to results
                                 cache['_is_cached'] = True
                                 cache['_last_update'] = u.get('last_cache_update')
@@ -318,67 +333,47 @@ def render_user_search_ui():
                 progress_bar = st.progress(0)
                 status_text = st.empty()
                 
-                with st.spinner("Đang truy xuất dữ liệu..."):
-                    # Create a list of capture tasks for parallel execution
-                    search_tasks = []
-                    for cid in target_cids:
-                        for q in search_queries:
-                            search_tasks.append((cid, q))
+                with st.spinner("🚀 Đang khởi động Engine tra cứu..."):
+                    from dat_engine_pro import DatEnginePro
+                    engine = DatEnginePro()
                     
-                    total_tasks = len(search_tasks)
-                    status_text.markdown(f"🚀 **Đang phân tích {total_tasks} luồng dữ liệu song song...**")
-                    
-                    # Execute in Parallel using ThreadPoolExecutor
-                    # 10 workers ensures speed without overwhelming the server
-                    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
-                        # Helper for cached parallel search (internal usage)
-                        def cached_search(c, q):
-                            # Use the global cached function to reduce server load
-                            return fetch_dat_server_data(scraper.username, scraper.password, c, q)
+                    # Clean up course filter
+                    course_filter = None
+                    if selected_course and not selected_course.startswith("-") and "Tất cả" not in selected_course:
+                        course_filter = selected_course
 
-                        # Map search function to each task
-                        future_to_task = {executor.submit(cached_search, task[0], task[1]): task for task in search_tasks}
+                    for q in search_queries:
+                        status_text.markdown(f"🔍 **Đang xử lý:** `{q}`...")
                         
-                        completed = 0
-                        for future in concurrent.futures.as_completed(future_to_task):
-                            completed += 1
-                            task_cid, task_q = future_to_task[future]
-                            
-                            try:
-                                results = future.result()
-                                q_norm = normalize_text(task_q)
-                                q_no_accent = normalize_text(task_q, True)
+                        try:
+                            # Strictly Name-based search (refactored engine)
+                            results = engine.get_student_data(q, course_filter=course_filter)
+                            if results:
+                                all_matches.extend(results)
                                 
-                                for r in results:
-                                    r_name_norm = normalize_text(r['full_name'])
-                                    r_name_no_accent = normalize_text(r['full_name'], True)
-                                    r_cccd = r['cccd'].replace(" ", "")
-                                    
-                                    # Secondary robust filter for quality
-                                    is_match = (
-                                        (q_norm in r_name_norm) or 
-                                        (q_norm.replace(" ", "") in r_cccd) or
-                                        (len(q_no_accent) > 3 and q_no_accent in r_name_no_accent)
-                                    )
-                                    
-                                    if is_match:
-                                        all_matches.append(r)
-                            except Exception as e:
-                                pass
-                            
-                            # Update progress periodically to keep the connection alive
-                            if search_all_courses:
-                                progress_bar.progress(completed / total_tasks)
+                            # Check if S2 is down to warn user
+                            if engine.s2.is_down:
+                                st.warning("⚠️ Server Dự phòng (Ekotek) hiện không phản hồi. Kết quả chỉ lấy từ Server Chính.")
+                                
+                        except Exception as e:
+                            pass
                     
-                    # Clean up Progress UI
-                    progress_bar.empty()
                     status_text.empty()
+                    progress_bar.empty()
                     
-                    # High-Efficiency De-duplication (using ID + Course as unique key)
+                    # High-Efficiency De-duplication (using CCCD + Name + Course as unique key)
                     unique_matches = []
                     seen_keys = set()
                     for m in all_matches:
-                        unique_key = f"{m['id']}_{m['course']}"
+                        # Normalize CCCD, Name and Course to prevent duplicates
+                        # We use cccd+name+course because portal IDs can be just table row indices.
+                        clean_cccd = str(m.get('cccd', '')).replace(" ", "").upper()
+                        # Use accent-insensitive normalization for the name comparison
+                        norm_name = normalize_text(m.get('full_name', ''), accent_insensitive=True)
+                        norm_course = normalize_text(m.get('course', ''), accent_insensitive=True)
+                        
+                        unique_key = f"{clean_cccd}_{norm_name}_{norm_course}"
+                        
                         if unique_key not in seen_keys:
                             if m.get('_is_cached'):
                                 st.toast(f"⚡ Đã lấy dữ liệu lưu trữ cho {m['full_name']}")
@@ -413,33 +408,65 @@ def render_user_search_ui():
             st.markdown("### 👥 Danh sách Học viên trùng tên")
             st.markdown("💡 *Bấm trực tiếp vào nút Tên học viên để xem báo cáo chi tiết.*")
             
-            # Use native Streamlit layouts to completely eliminate component loading errors
+            # Stylized selection list
             for idx, r in enumerate(st.session_state.search_results):
-                with st.container(border=True):
-                    col1, col2, col3 = st.columns([1, 4, 2])
-                    with col1:
-                        if r.get('avatar') and r['avatar'].startswith('data:image'):
-                            st.image(r['avatar'], width=60)
-                        else:
-                            st.image('https://via.placeholder.com/150', width=60)
-                    with col2:
-                        # Clickable button matching the user's name!
-                        if st.button(f"👉 {r['full_name']}", key=f"sel_btn_{idx}", use_container_width=True, type="secondary"):
-                            st.session_state.selected_record = r
-                            st.rerun()
-                        st.markdown(f"<span style='color: #94a3b8; font-size: 0.9rem; font-weight: 500;'>🆔 CCCD: <b style='color: #ffffff;'>{r['cccd']}</b> | 🎓 Khóa: <b style='color: #38bdf8;'>{r['short_course']}</b></span>", unsafe_allow_html=True)
-                    with col3:
-                        pct = r['metrics']['km']['pct']
-                        display_val = r['metrics']['km']['display_val']
-                        display_time = r['metrics']['hours']['display_val']
-                        col_text = "#10B981" if pct >= 100 else "#F59E0B"
-                        st.markdown(f"<div style='text-align:right; font-size:0.8rem; color: #94a3b8; font-weight: 600; padding-top:5px;'>{display_val} - {display_time}<br><span style='color:{col_text}; font-size:1.2rem; font-weight:900;'>{pct}%</span></div>", unsafe_allow_html=True)
-            return # Do not render main dashboard below until selected
+                with st.container():
+                    # Custom CSS injection for the selection cards
+                    st.markdown(f"""
+                    <div style="
+                        background: rgba(30, 41, 59, 0.4);
+                        backdrop-filter: blur(10px);
+                        border: 1px solid rgba(255, 255, 255, 0.05);
+                        border-radius: 20px;
+                        padding: 20px;
+                        margin-bottom: 15px;
+                        display: flex;
+                        align-items: center;
+                        gap: 20px;
+                        transition: all 0.3s ease;
+                    ">
+                        <div style="
+                            width: 60px; height: 60px; 
+                            border-radius: 50%; 
+                            border: 2px solid #10B981; 
+                            overflow: hidden;
+                            flex-shrink: 0;
+                        ">
+                            <img src="{r.get('avatar') or 'https://via.placeholder.com/150'}" style="width: 100%; height: 100%; object-fit: cover;">
+                        </div>
+                        <div style="flex-grow: 1;">
+                            <div style="font-size: 1.25rem; font-weight: 900; color: #fff; margin-bottom: 4px;">{r['full_name']}</div>
+                            <div style="font-size: 0.8rem; color: #64748b; font-weight: 600;">
+                                🆔 {r['cccd']} &nbsp; | &nbsp; 🎓 {r['short_course']}
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 1.5rem; font-weight: 900; color: #10B981;">
+                                {r['metrics']['km']['pct']}%
+                            </div>
+                            {f'<div style="font-size: 0.6rem; color: #10B981; font-weight: 900; margin-top: -5px;">(VƯỢT {r["metrics"]["km"]["pct"] - 100}%)</div>' if r['metrics']['km']['pct'] > 100 else '<div style="font-size: 0.7rem; color: #94a3b8; font-weight: bold;">HOÀN THÀNH</div>'}
+                        </div>
+                    </div>
+                    """, unsafe_allow_html=True)
+                    
+                    if st.button(f"🔎 Xem báo cáo: {r['full_name']}", key=f"sel_v2_{idx}", use_container_width=True, type="secondary"):
+                        st.session_state.selected_record = r
+                        st.rerun()
+            return 
 
         # Logic for status text
         rec = st.session_state.selected_record
+        sessions = []
         if rec:
-            # Check completion based on Km, Hours, and Night (auto is excluded as per specs)
+            # 1. Fetch Detailed Sessions
+            with st.spinner("⏳ Đang tải lịch sử phiên học..."):
+                try:
+                    # Use the scraper from session state to fetch sessions
+                    sessions = st.session_state.scraper.fetch_sessions(rec['id'])
+                except Exception as e:
+                    st.toast(f"⚠️ Không thể tải phiên học: {str(e)}")
+            
+            # 2. Check completion based on Km, Hours, and Night (auto is excluded as per specs)
             is_completed = (
                 rec['metrics']['km']['pct'] >= 100 and
                 rec['metrics']['hours']['pct'] >= 100 and
@@ -453,6 +480,7 @@ def render_user_search_ui():
                 last_up = ""
                 if rec.get('_last_update'):
                     try:
+                        from datetime import datetime
                         dt = datetime.fromisoformat(rec['_last_update'].replace('Z', '+00:00'))
                         last_up = f" (Cập nhật: {dt.strftime('%H:%M %d/%m')})"
                     except: pass
@@ -463,9 +491,11 @@ def render_user_search_ui():
 
         html_content = template.render(
             record=st.session_state.selected_record,
+            sessions=sessions,
             status_text=status_text,
             status_class=status_class
         )
+
         
         # Add back button if it came from a multi-search
         if st.session_state.selected_record and results_count > 1:

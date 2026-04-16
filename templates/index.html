@@ -51,26 +51,33 @@
         
         {% if record %}
         <!-- SINGLE STUDENT VIEW (DASHBOARD) -->
-        <header class="glass-card p-8 rounded-[32px] flex flex-col lg:flex-row items-center gap-8 animate-fade-in">
-            <div class="avatar-gradient rounded-full shadow-[0_0_30px_rgba(16,185,129,0.2)]">
+        <header class="glass-card p-8 rounded-[32px] flex flex-col lg:flex-row items-center gap-8 animate-fade-in relative overflow-hidden">
+            <!-- Background Glow Decor -->
+            <div class="absolute -top-24 -left-24 w-64 h-64 bg-mint/10 blur-[100px] rounded-full"></div>
+            
+            <div class="avatar-gradient rounded-full shadow-[0_0_40px_rgba(16,185,129,0.3)] relative z-10">
                 <img src="{{ record.avatar if record.avatar else 'https://via.placeholder.com/150' }}" 
-                     alt="Avatar" class="w-28 h-28 lg:w-36 lg:h-36 rounded-full border-4 border-navy object-cover shadow-2xl">
+                     alt="Avatar" class="w-28 h-28 lg:w-36 lg:h-36 rounded-full border-4 border-navy object-cover shadow-2xl transition hover:scale-105 duration-500">
             </div>
-            <div class="text-center lg:text-left flex-1">
-                <h2 class="text-4xl lg:text-6xl font-black text-white uppercase tracking-tighter leading-none mb-4">
+            
+            <div class="text-center lg:text-left flex-1 relative z-10">
+                <h2 class="text-4xl lg:text-6xl font-black text-white uppercase tracking-tighter leading-none mb-4 drop-shadow-2xl">
                     {{ record.full_name }}
                 </h2>
-                <div class="flex flex-wrap justify-center lg:justify-start gap-4">
-                    <span class="px-5 py-1.5 rounded-xl bg-accent/20 border border-accent/30 text-accent font-black text-sm shadow-[0_0_15px_rgba(245,158,11,0.1)]">
-                        🆔 CCCD: {{ record.cccd }}
+                <div class="flex flex-wrap justify-center lg:justify-start gap-3">
+                    <span class="px-5 py-2 rounded-xl bg-slate-800/80 border border-white/10 text-white/90 font-bold text-xs flex items-center gap-2">
+                        <i data-lucide="fingerprint" class="w-4 h-4 text-accent"></i>
+                        ID: {{ record.cccd }}
                     </span>
-                    <span class="px-5 py-1.5 rounded-xl bg-blue-500/20 border border-blue-500/30 text-blue-400 font-black text-sm uppercase tracking-wide">
-                        🎓 KHÓA: {{ record.course }}
+                    <span class="px-5 py-2 rounded-xl bg-slate-800/80 border border-white/10 text-white/90 font-bold text-xs flex items-center gap-2 uppercase tracking-widest">
+                        <i data-lucide="graduation-cap" class="w-4 h-4 text-blue-400"></i>
+                        {{ record.course }}
                     </span>
                 </div>
             </div>
-            <div class="hidden lg:flex flex-col items-end gap-3 text-right">
-                <div class="px-6 py-3 rounded-2xl font-black text-base border-2 shadow-lg scale-110 {{ status_class }}">
+            
+            <div class="hidden lg:flex flex-col items-end gap-3 text-right relative z-10">
+                <div class="px-8 py-4 rounded-[20px] font-black text-lg border-2 shadow-[0_0_25px_rgba(16,185,129,0.15)] transition-all hover:scale-110 {{ status_class }}">
                     {{ status_text }}
                 </div>
             </div>
@@ -83,7 +90,16 @@
                     <div class="p-3.5 rounded-2xl {{ 'bg-emerald-400/20 text-emerald-400' if key == 'km' else 'bg-sky-400/20 text-sky-400' if key == 'hours' else 'bg-fuchsia-400/20 text-fuchsia-400' if key == 'night' else 'bg-amber-400/20 text-amber-400' }}">
                         <i data-lucide="{{ 'map-pin' if key == 'km' else 'clock' if key == 'hours' else 'moon' if key == 'night' else 'zap' }}" class="w-7 h-7"></i>
                     </div>
-                    <span class="text-3xl font-black {{ 'text-emerald-400 text-glow-green' if key == 'km' else 'text-sky-400 text-glow-blue' if key == 'hours' else 'text-fuchsia-400 text-glow-purple' if key == 'night' else 'text-amber-400 text-glow-amber' }}">{{ metric.pct }}%</span>
+                    <div class="flex flex-col items-end">
+                        <span class="text-3xl font-black {{ 'text-emerald-400 text-glow-green' if key == 'km' else 'text-sky-400 text-glow-blue' if key == 'hours' else 'text-fuchsia-400 text-glow-purple' if key == 'night' else 'text-amber-400 text-glow-amber' }}">
+                            {{ metric.pct }}%
+                        </span>
+                        {% if metric.pct > 100 %}
+                        <span class="text-[10px] font-black uppercase tracking-tighter {{ 'text-emerald-400/80' if key == 'km' else 'text-sky-400/80' if key == 'hours' else 'text-fuchsia-400/80' if key == 'night' else 'text-amber-400/80' }}">
+                            (Vượt {{ metric.pct - 100 }}%)
+                        </span>
+                        {% endif %}
+                    </div>
                 </div>
                 <div class="space-y-4">
                     <h4 class="font-black uppercase tracking-[0.3em] text-[13px] {{ 'text-emerald-400' if key == 'km' else 'text-sky-400' if key == 'hours' else 'text-fuchsia-400' if key == 'night' else 'text-amber-400' }}">
@@ -100,9 +116,77 @@
             </div>
             {% endfor %}
         </div>
+{% endif %}
 
-        {% else %}
+        <!-- DRIVING SESSIONS HISTORY (NEW SECTION) -->
+        {% if sessions %}
+        <div class="animate-fade-in space-y-6">
+            <div class="flex items-center gap-4 px-2">
+                <div class="h-8 w-1.5 bg-accent rounded-full"></div>
+                <h3 class="text-2xl font-black uppercase tracking-tight text-white">Lịch sử phiên học chi tiết</h3>
+            </div>
+            
+            <div class="glass-card rounded-[32px] overflow-hidden border border-white/5 shadow-2xl">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-800/50 border-b border-white/5">
+                                <th class="px-6 py-5 text-[11px] font-black uppercase tracking-[0.2em] text-slate-400">STT</th>
+                                <th class="px-6 py-5 text-[11px] font-black uppercase tracking-[0.2em] text-slate-400">Bắt đầu</th>
+                                <th class="px-6 py-5 text-[11px] font-black uppercase tracking-[0.2em] text-slate-400">Kết thúc</th>
+                                <th class="px-6 py-5 text-[11px] font-black uppercase tracking-[0.2em] text-slate-400 text-center">Quãng đường</th>
+                                <th class="px-6 py-5 text-[11px] font-black uppercase tracking-[0.2em] text-slate-400 text-center">Thời gian</th>
+                                <th class="px-6 py-5 text-[11px] font-black uppercase tracking-[0.2em] text-slate-400 text-right">Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            {% for s in sessions %}
+                            <tr class="hover:bg-white/[0.02] transition-colors group">
+                                <td class="px-6 py-4 text-sm font-bold text-slate-500">{{ loop.index }}</td>
+                                <td class="px-6 py-4">
+                                    <div class="text-sm font-bold text-white">{{ s.start.split(' ')[1] }}</div>
+                                    <div class="text-[10px] text-slate-500 font-medium">{{ s.start.split(' ')[0] }}</div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="text-sm font-bold text-white/90">{{ s.end.split(' ')[1] }}</div>
+                                    <div class="text-[10px] text-slate-500 font-medium">{{ s.end.split(' ')[0] }}</div>
+                                </td>
+                                <td class="px-6 py-4 text-center">
+                                    <span class="inline-flex items-center px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 font-black text-xs border border-emerald-500/20">
+                                        {{ s.km }} km
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-center">
+                                    <span class="inline-flex items-center px-3 py-1 rounded-lg bg-sky-500/10 text-sky-400 font-black text-xs border border-sky-500/20">
+                                        {{ s.display_hrs }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <span class="px-3 py-1 rounded-full bg-slate-800 text-[10px] font-black uppercase tracking-widest text-slate-300 border border-white/5">
+                                        {{ s.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Table Footer Info -->
+                <div class="px-6 py-4 bg-slate-900/40 border-t border-white/5 flex justify-between items-center whitespace-nowrap">
+                    <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Hiển thị {{ sessions|length }} phiên gần nhất</p>
+                    <div class="flex items-center gap-2 text-mint">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span class="text-[10px] font-black uppercase tracking-widest">Dữ liệu hợp lệ từ Server</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if not record and not sessions %}
         <!-- EMPTY STATE -->
+
         <div class="glass-card p-16 rounded-[40px] text-center space-y-6 animate-fade-in">
             <div class="w-20 h-20 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-6 text-slate-600">
                 <i data-lucide="search" class="w-10 h-10"></i>
