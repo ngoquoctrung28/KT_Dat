@@ -128,8 +128,8 @@ class Server2Scraper:
                         "val": night_val,
                         "target": target_night,
                         "pct": get_pct(night_val, target_night),
-                        "display_val": f"{night_val} km",
-                        "display_target": f"{target_night} km"
+                        "display_val": self.format_float_to_duration(night_val),
+                        "display_target": f"{int(target_night)}h00p"
                     }
                 },
                 "_source": "Server Dự phòng (116.102.98.199)",

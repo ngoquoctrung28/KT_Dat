@@ -190,7 +190,7 @@ class DatEngine:
             "metrics": {
                 "km": {"val": km, "target": t_km, "pct": get_pct(km, t_km), "display_val": f"{km:.2f} km", "display_target": f"{int(t_km)} km"},
                 "hours": {"val": hrs, "target": t_hrs, "pct": get_pct(hrs, t_hrs), "display_val": format_duration(hrs), "display_target": f"{int(t_hrs)}h00p"},
-                "night": {"val": night, "target": t_night, "pct": get_pct(night, t_night), "display_val": f"{night:.2f} km", "display_target": f"{int(t_night)} km"}
+                "night": {"val": night, "target": t_night, "pct": get_pct(night, t_night), "display_val": format_duration(night), "display_target": f"{int(t_night)}h00p"}
             },
             "_source": source,
             "_timestamp": time.strftime("%Y-%m-%d %H:%M:%S")

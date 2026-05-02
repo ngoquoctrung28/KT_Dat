@@ -342,7 +342,7 @@ class DatEnginePro:
             "metrics": {
                 "km": {"val": round(km, 2), "target": t_km, "pct": pct(km, t_km), "display_val": f"{km:.1f} km", "display_target": f"{int(t_km)} km"},
                 "hours": {"val": round(hrs, 2), "target": t_h, "pct": pct(hrs, t_h), "display_val": format_duration(hrs), "display_target": f"{int(t_h)}h00p"},
-                "night": {"val": round(night, 2), "target": t_n, "pct": pct(night, t_n), "display_val": f"{night:.1f} km", "display_target": f"{int(t_n)} km"}
+                "night": {"val": round(night, 2), "target": t_n, "pct": pct(night, t_n), "display_val": format_duration(night), "display_target": f"{int(t_n)}h00p"}
             },
             "source": raw.get('source', 'Vô danh'),
             "avatar": raw.get('avatar', None)
