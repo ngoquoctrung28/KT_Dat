@@ -1,6 +1,6 @@
 import streamlit as st
-import main
+import streamlit_app
 
-# Render still calls 'app.py' by default. We redirect it to 'main.py' here.
+# Render still calls 'app.py' by default. We redirect it to 'streamlit_app.py' here.
 if __name__ == "__main__":
-    main.main()
+    streamlit_app.main()
