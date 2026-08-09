@@ -61,6 +61,14 @@ def main():
             from HV.admin_ui import show_admin_dashboard
             show_admin_dashboard()
         else:
+            st.markdown("""
+                <style>
+                #MainMenu {visibility: hidden;}
+                header {visibility: hidden;}
+                .stAppDeployButton {display:none;}
+                footer {visibility: hidden;}
+                </style>
+            """, unsafe_allow_html=True)
             render_user_search_ui()
             
             with st.sidebar:
