@@ -24,7 +24,7 @@ st.set_page_config(
 # Core & UI Imports
 from core.auth import show_auth_page
 from core.dat_lookup import render_user_search_ui
-from core.supabase_manager import db_supabase
+from core.mongodb_manager import db_mongo
 
 def init_app_session():
     """Initializes session state variables if not already set"""
@@ -43,11 +43,11 @@ def main():
         show_auth_page()
     else:
         # --- SECURITY MIDDLEWARE ---
-        from core.supabase_manager import get_current_device_info
+        from core.mongodb_manager import get_current_device_info
         ua, ip = get_current_device_info()
-        device_id = db_supabase.generate_device_id(ua, ip)
+        device_id = db_mongo.generate_device_id(ua, ip)
         
-        is_valid, msg = db_supabase.check_session_integrity(st.session_state.user, device_id)
+        is_valid, msg = db_mongo.check_session_integrity(st.session_state.user, device_id)
         if not is_valid:
             st.session_state.authenticated = False
             st.session_state.user = None

@@ -1,7 +1,7 @@
 import streamlit as st
 import pandas as pd
 from datetime import datetime
-from core.supabase_manager import db_supabase
+from core.mongodb_manager import db_mongo
 
 def show_admin_dashboard():
     """Premium Admin Dashboard for User Management"""
@@ -21,7 +21,7 @@ def show_admin_dashboard():
     """, unsafe_allow_html=True)
     
     # Stats Overview
-    users = db_supabase.get_all_users()
+    users = db_mongo.get_all_users()
     total = len(users)
     active = len([u for u in users if u.get('is_active')])
     pending = len([u for u in users if not u.get('is_active') and not u.get('last_login')])
@@ -86,28 +86,28 @@ def show_admin_dashboard():
                     
                     with c2:
                         if st.button("➕ Gia hạn +30 ngày", key=f"add_{username}"):
-                            if db_supabase.update_expiration(username, 30):
+                            if db_mongo.update_expiration(username, 30):
                                 st.success("Đã gia hạn!")
                                 st.rerun()
                         if st.button("➖ Trừ -30 ngày", key=f"sub_{username}"):
-                            if db_supabase.update_expiration(username, -30):
+                            if db_mongo.update_expiration(username, -30):
                                 st.success("Đã trừ ngày!")
                                 st.rerun()
                                 
                     with c3:
                         if st.button("🔄 Reset Thiết bị", key=f"res_{username}"):
-                            if db_supabase.update_user(username, {"device_id": None}):
+                            if db_mongo.update_user(username, {"device_id": None}):
                                 st.success("Đã reset!")
                                 st.rerun()
                         
                         if is_active:
                             if st.button("🔒 Khóa User", key=f"lock_{username}", type="secondary"):
-                                if db_supabase.update_user(username, {"is_active": False}):
+                                if db_mongo.update_user(username, {"is_active": False}):
                                     st.warning("Đã khóa!")
                                     st.rerun()
                         else:
                             if st.button("🔓 Mở khóa", key=f"unlock_{username}", type="primary"):
-                                if db_supabase.update_user(username, {"is_active": True}):
+                                if db_mongo.update_user(username, {"is_active": True}):
                                     st.success("Đã mở khóa!")
                                     st.rerun()
                                     
@@ -117,7 +117,7 @@ def show_admin_dashboard():
                         if st.session_state.get(f"confirm_del_{username}"):
                             st.error(f"⚠️ Xác nhận xóa tài khoản {username}?")
                             if st.button("XÁC NHẬN XÓA", key=f"real_del_{username}"):
-                                if db_supabase.delete_user(username, manual_confirm=True):
+                                if db_mongo.delete_user(username, manual_confirm=True):
                                     st.error("Đã xóa vĩnh viễn!")
                                     st.session_state[f"confirm_del_{username}"] = False
                                     st.rerun()
@@ -142,7 +142,7 @@ def show_admin_dashboard():
                         st.markdown(f"**Ngày đăng ký:** `{created}`")
                     with col_p2:
                         if st.button("✅ Duyệt", key=f"app_{u_name}"):
-                            if db_supabase.update_expiration(u_name, 30):
+                            if db_mongo.update_expiration(u_name, 30):
                                 st.success(f"Đã duyệt {u_name}")
                                 st.rerun()
                         if st.button("❌ Từ chối", key=f"rej_{u_name}", type="secondary"):
@@ -151,7 +151,7 @@ def show_admin_dashboard():
                         if st.session_state.get(f"confirm_rej_{u_name}"):
                             st.warning(f"Từ chối và xóa yêu cầu của {u_name}?")
                             if st.button("XÁC NHẬN TỪ CHỐI", key=f"real_rej_{u_name}"):
-                                if db_supabase.delete_user(u_name, manual_confirm=True):
+                                if db_mongo.delete_user(u_name, manual_confirm=True):
                                     st.session_state[f"confirm_rej_{u_name}"] = False
                                     st.rerun()
                             if st.button("Hủy", key=f"cancel_rej_{u_name}"):
@@ -193,7 +193,7 @@ def show_admin_dashboard():
                     # Filter for exact CCCD match
                     match = next((r for r in results if r['cccd'] == cccd), None)
                     if match:
-                        if db_supabase.update_student_cache(name, match):
+                        if db_mongo.update_student_cache(name, match):
                             success_count += 1
                 
                 progress_bar.progress((idx + 1) / len(targets))
@@ -224,14 +224,14 @@ def show_admin_dashboard():
                     st.write("") # Padding
                     if st.button("Lưu & Đồng bộ", key=f"save_sync_{u_name}", use_container_width=True):
                         # 1. Update CCCD in DB
-                        db_supabase.update_user(u_name, {"cccd": new_cccd})
+                        db_mongo.update_user(u_name, {"cccd": new_cccd})
                         # 2. Immediate Sync
                         from core.dat_lookup import DatScraper
                         s = DatScraper()
                         res = s.search_student("ALL", new_cccd)
                         m = next((r for r in res if r['cccd'] == new_cccd), None)
                         if m:
-                            db_supabase.update_student_cache(u_name, m)
+                            db_mongo.update_student_cache(u_name, m)
                             st.success("OK!")
                         else:
                             st.warning("Không tìm thấy dữ liệu trên Taydo")
@@ -248,7 +248,7 @@ def show_admin_dashboard():
                 with st.expander(f"⚠️ Vi phạm: {v.get('username')}"):
                     st.code(v.get('violation_log'), language="text")
                     if st.button("Clear Log", key=f"clr_{v.get('username')}"):
-                        db_supabase.update_user(v.get('username'), {"violation_log": None})
+                        db_mongo.update_user(v.get('username'), {"violation_log": None})
                         st.rerun()
 
     # Sidebar Admin Info

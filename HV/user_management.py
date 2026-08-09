@@ -1,13 +1,13 @@
 import streamlit as st
 import pandas as pd
 from datetime import datetime, timedelta
-from core.supabase_manager import db_supabase
+from core.mongodb_manager import db_mongo
 
 def show_user_management_supabase():
     """Simplified Admin User Management (Supabase-backed)"""
     st.markdown("### 👤 Quản lý người dùng (Supabase)")
     
-    users = db_supabase.get_all_users()
+    users = db_mongo.get_all_users()
     count = len(users) if users else 0
     col1, col2, col3 = st.columns(3)
     col1.metric("Tổng User", f"{count}/200")
@@ -32,16 +32,16 @@ def show_user_management_supabase():
                 with c4:
                     bc1, bc2, bc3, bc4 = st.columns(4)
                     if bc1.button("Duyệt", key=f"app_{row['username']}"):
-                        db_supabase.update_user(row['username'], {"is_active": True})
+                        db_mongo.update_user(row['username'], {"is_active": True})
                         st.rerun()
                     if bc2.button("Khóa", key=f"lock_{row['username']}"):
-                        db_supabase.update_user(row['username'], {"is_active": False})
+                        db_mongo.update_user(row['username'], {"is_active": False})
                         st.rerun()
                     if bc3.button("+30đ", key=f"ext_{row['username']}"):
                         new_expiry = (datetime.now() + timedelta(days=30)).isoformat()
-                        db_supabase.update_user(row['username'], {"expires_at": new_expiry, "is_active": True})
+                        db_mongo.update_user(row['username'], {"expires_at": new_expiry, "is_active": True})
                         st.rerun()
                     if bc4.button("Xóa", key=f"del_{row['username']}"):
-                        db_supabase.delete_user(row['username'], manual_confirm=True)
+                        db_mongo.delete_user(row['username'], manual_confirm=True)
                         st.rerun()
             st.divider()

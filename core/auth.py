@@ -1,5 +1,5 @@
 import streamlit as st
-from core.supabase_manager import db_supabase, get_current_device_info
+from core.mongodb_manager import db_mongo, get_current_device_info
 
 def show_auth_page():
     """Senior UI/UX Refactored Auth Portal - Performance Optimized Edition"""
@@ -7,7 +7,7 @@ def show_auth_page():
     # 0. PERFORMANCE CACHING: Only calculate device info once per session
     if 'device_id_cache' not in st.session_state:
         ua, ip = get_current_device_info()
-        st.session_state.device_id_cache = db_supabase.generate_device_id(ua, ip)
+        st.session_state.device_id_cache = db_mongo.generate_device_id(ua, ip)
         st.session_state.ip_cache = ip
     
     device_id = st.session_state.device_id_cache
@@ -174,7 +174,7 @@ def show_auth_page():
         st.write("") # Spacing
         if st.button("KÍCH HOẠT HỆ THỐNG", use_container_width=True, key="btn_login_exec"):
             with st.spinner("🔒 Đang kích hoạt giao thức bảo mật..."):
-                res = db_supabase.authenticate(u, p, device_id, ip=ip)
+                res = db_mongo.authenticate(u, p, device_id, ip=ip)
                 if res['status'] == 'ok':
                     st.session_state.authenticated = True
                     st.session_state.user = res['user']
@@ -226,7 +226,7 @@ def show_auth_page():
                 st.error("❌ Mật khẩu xác nhận không khớp!")
             else:
                 with st.spinner("🪐 Đang thiết lập hồ sơ trung tâm..."):
-                    ok, msg = db_supabase.create_user(
+                    ok, msg = db_mongo.create_user(
                         reg_username, reg_password, 
                         cccd=cccd, full_name=reg_fullname, phone=phone
                     )

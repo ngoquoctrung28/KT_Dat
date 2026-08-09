@@ -273,8 +273,8 @@ def render_user_search_ui():
             else:
                 # 1. HYBRID SEARCH: Check local cache database first for registered users
                 # This makes searching for our own students INSTANT.
-                from core.supabase_manager import db_supabase
-                local_users = db_supabase.get_all_users()
+                from core.mongodb_manager import db_mongo
+                local_users = db_mongo.get_all_users()
                 
                 # Parse Multiple Names
                 search_queries = [n.strip() for n in student_name.split(',')]
