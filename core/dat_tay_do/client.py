@@ -1,8 +1,10 @@
+import base64
 import copy
 import logging
 import threading
 import time
 import uuid
+from urllib.parse import urlparse
 
 import requests
 
@@ -189,6 +191,7 @@ class TayDoClient:
                 raise TayDoAuthenticationError()
             records = parse_student_results(result.text, result.url, fallback_headers=headers)
             for record in records:
+                record["avatar"] = self._load_avatar(record.get("avatar"))
                 record["_request_id"] = lookup_request_id
             self._result_cache[cache_key] = (time.monotonic(), records)
             LOGGER.info(
@@ -198,6 +201,48 @@ class TayDoClient:
                 "found" if records else "not_found",
             )
             return copy.deepcopy(records)
+
+    def _load_avatar(self, image_url):
+        if not image_url:
+            return None
+        if image_url.startswith(("data:image/png;base64,", "data:image/jpeg;base64,", "data:image/jpg;base64,", "data:image/webp;base64,")):
+            if len(image_url) > 2 * 1024 * 1024 * 4 // 3 + 128:
+                return None
+            try:
+                image_data = base64.b64decode(image_url.split(",", 1)[1], validate=True)
+            except (ValueError, TypeError):
+                return None
+        else:
+            try:
+                source = urlparse(self.config.base_url)
+                image = urlparse(image_url)
+                if (image.scheme, image.hostname, image.port) != (source.scheme, source.hostname, source.port) or image.username or image.password:
+                    return None
+                with self.session.request(
+                    "GET", image_url, timeout=(self.config.connect_timeout, self.config.read_timeout),
+                    allow_redirects=False, stream=True,
+                ) as response:
+                    if response.status_code != 200:
+                        return None
+                    image_data = bytearray()
+                    for chunk in response.iter_content(65536):
+                        image_data.extend(chunk)
+                        if len(image_data) > 2 * 1024 * 1024:
+                            return None
+            except (requests.RequestException, ValueError):
+                return None
+
+        if len(image_data) > 2 * 1024 * 1024:
+            return None
+        if image_data.startswith(b"\x89PNG\r\n\x1a\n"):
+            image_type = "png"
+        elif image_data.startswith(b"\xff\xd8\xff"):
+            image_type = "jpeg"
+        elif image_data.startswith(b"RIFF") and image_data[8:12] == b"WEBP":
+            image_type = "webp"
+        else:
+            return None
+        return f"data:image/{image_type};base64,{base64.b64encode(image_data).decode('ascii')}"
 
     def clear_cache(self):
         with self._lock:

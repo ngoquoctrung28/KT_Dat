@@ -198,3 +198,161 @@ def test_tay_do_ajax_page_and_result_columns():
     records = parse_student_results(result, endpoint, fallback_headers=headers)
     assert records[0]["course"] == "B2"
     assert records[0]["metrics"]["night"]["val"] == 2
+
+
+def test_tay_do_parser_extracts_avatar_from_student_image_column():
+    html = """
+    <table>
+      <tr><th></th><th>Ảnh HV</th><th>Mã học viên</th><th>Họ tên</th><th>Khóa</th></tr>
+      <tr><td></td><td><img data-src="../upload/student.jpg" alt="avatar"></td><td>HV1</td><td>Nguyễn Văn A</td><td>B2</td></tr>
+    </table>
+    """
+    records = parse_student_results(html, "http://dat.taydo.store:68/getHvSoNhieu.php")
+    assert records[0]["avatar"] == "http://dat.taydo.store:68/upload/student.jpg"
+
+
+def test_tay_do_avatar_loads_with_private_session_and_rejects_other_hosts():
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    image_data = b"\x89PNG\r\n\x1a\nexample"
+    response = MagicMock()
+    response.status_code = 200
+    response.iter_content.return_value = [image_data]
+    response.__enter__.return_value = response
+    session = MagicMock()
+    session.request.return_value = response
+    config = SimpleNamespace(base_url="http://dat.taydo.store:68", connect_timeout=1, read_timeout=1)
+    client = TayDoClient(config=config, session=session)
+
+    avatar = client._load_avatar("http://dat.taydo.store:68/upload/student.png")
+    assert avatar.startswith("data:image/png;base64,")
+    assert client._load_avatar(avatar) == avatar
+    assert client._load_avatar("http://example.com/student.png") is None
+    assert client._load_avatar("data:image/png;base64,invalid") is None
+    session.request.assert_called_once()
+    assert session.request.call_args.kwargs["allow_redirects"] is False
+
+
+def test_tay_do_jpg_data_avatar_is_normalized_and_shown(monkeypatch):
+    import base64
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from core.dat_tay_do import ui
+
+    image_data = b"\xff\xd8\xffexample"
+    encoded = base64.b64encode(image_data).decode("ascii")
+    source_avatar = f"data:image/jpg;base64,{encoded}"
+    html = f"""
+    <table>
+      <tr><th>Ảnh HV</th><th>Mã học viên</th><th>Họ tên</th></tr>
+      <tr><td><img src="{source_avatar}"></td><td>HV1</td><td>Học viên</td></tr>
+    </table>
+    """
+    record = parse_student_results(html, "http://dat.taydo.store:68/getHvSoNhieu.php")[0]
+    assert record["avatar"] == source_avatar
+    session = Mock()
+    client = TayDoClient(config=SimpleNamespace(base_url="http://dat.taydo.store:68"), session=session)
+    record["avatar"] = client._load_avatar(record["avatar"])
+    assert record["avatar"] == f"data:image/jpeg;base64,{encoded}"
+    session.request.assert_not_called()
+
+    fake_st = SimpleNamespace(markdown=Mock(), button=Mock(return_value=False))
+    monkeypatch.setattr(ui, "st", fake_st)
+    ui._render_student_list([record])
+    cards = [call.args[0] for call in fake_st.markdown.call_args_list if call.kwargs.get("unsafe_allow_html")]
+    assert f'src="{record["avatar"]}"' in cards[0]
+
+    render = Mock()
+    monkeypatch.setattr(ui.components, "html", render)
+    ui._render_record(record)
+    assert f'src="{record["avatar"]}"' in render.call_args.args[0]
+
+
+def test_tay_do_detail_escapes_record_and_handles_missing_targets(monkeypatch):
+    from unittest.mock import Mock
+
+    from core.dat_tay_do import ui
+
+    render = Mock()
+    monkeypatch.setattr(ui.components, "html", render)
+    ui._render_record({
+        "full_name": "<script>bad</script>", "avatar": "javascript:alert(1)",
+        "metrics": {"km": {"pct": None, "display_val": "120"}},
+    })
+    output = render.call_args.args[0]
+    assert "&lt;script&gt;bad&lt;/script&gt;" in output
+    assert "javascript:alert" not in output
+    assert "Chưa đủ định mức" in output
+    assert "Nguồn chưa cung cấp định mức" in output
+
+
+def test_tay_do_student_cards_escape_data_and_select_report(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from core.dat_tay_do import ui
+
+    fake_st = SimpleNamespace(
+        markdown=Mock(),
+        button=Mock(side_effect=[False, True]),
+        session_state=SimpleNamespace(tay_do_selected_index=None),
+        rerun=Mock(),
+    )
+    monkeypatch.setattr(ui, "st", fake_st)
+    ui._render_student_list([
+        {"full_name": "<script>bad</script>", "cccd": "123", "course": "B2", "avatar": "javascript:alert(1)", "metrics": {"km": {"pct": None, "val": 120.5, "display_val": "120.5 km"}}},
+        {"full_name": "Student B", "cccd": "456", "course": "C", "metrics": {"km": {"pct": 50}}},
+    ])
+    cards = [call.args[0] for call in fake_st.markdown.call_args_list if call.kwargs.get("unsafe_allow_html")]
+    assert len(cards) == 2
+    assert "&lt;script&gt;bad&lt;/script&gt;" in cards[0]
+    assert "javascript:" not in cards[0]
+    assert "Ch\u01b0a c\u00f3 \u0111\u1ecbnh m\u1ee9c" in cards[0]
+    assert ">120.5 km</div>" in cards[0]
+    assert ">50%</div>" in cards[1]
+    assert fake_st.session_state.tay_do_selected_index == 1
+    fake_st.rerun.assert_called_once()
+    assert [call.kwargs["key"] for call in fake_st.button.call_args_list] == ["tay_do_select_0", "tay_do_select_1"]
+
+
+def test_tay_do_ui_list_selection_and_return(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    from core.dat_tay_do import ui
+
+    class SessionState(dict):
+        __getattr__ = dict.__getitem__
+        __setattr__ = dict.__setitem__
+
+    first = {"full_name": "First", "metrics": {}}
+    second = {"full_name": "Second", "metrics": {}}
+    state = SessionState(tay_do_search_results=[first, second], tay_do_selected_index=None)
+    fake_st = MagicMock()
+    fake_st.session_state = state
+    fake_st.text_input.return_value = ""
+    fake_st.selectbox.return_value = "ALL"
+    fake_st.button.side_effect = lambda *args, **kwargs: kwargs.get("key") == "tay_do_select_1"
+    monkeypatch.setattr(ui, "st", fake_st)
+    monkeypatch.setattr(ui, "get_tay_do_config", lambda: SimpleNamespace(enabled=True, password="configured"))
+    monkeypatch.setattr(ui, "_get_client", lambda username: object())
+    monkeypatch.setattr(ui, "build_lookup_service", lambda username, client: SimpleNamespace(get_courses=lambda: {}))
+
+    ui.render_tay_do_search_ui("user")
+    assert state.tay_do_selected_index == 1
+    fake_st.rerun.assert_called_once()
+
+    fake_st.reset_mock()
+    monkeypatch.setattr(ui.components, "html", MagicMock())
+    fake_st.button.side_effect = lambda *args, **kwargs: False
+    ui.render_tay_do_search_ui("user")
+    ui.components.html.assert_called_once()
+    assert any(call.kwargs.get("key") == "tay_do_back_to_list" for call in fake_st.button.call_args_list)
+
+    fake_st.reset_mock()
+    fake_st.button.side_effect = lambda *args, **kwargs: kwargs.get("key") == "tay_do_back_to_list"
+    ui.render_tay_do_search_ui("user")
+    assert state.tay_do_selected_index is None
+    fake_st.rerun.assert_called_once()

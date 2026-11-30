@@ -331,8 +331,13 @@ def parse_student_results(html, source_url="", fallback_headers=None):
                 continue
             record = _record_from_row(headers, cells, source_url)
             if record:
-                image = row.find("img")
-                if image and image.get("src"):
-                    record["avatar"] = urljoin(source_url, image["src"])
+                image_index = _find_header_index(headers, ("anh hv", "anh hoc vien", "avatar", "photo", "image"))
+                image_cells = row.find_all("td")
+                image_cell = image_cells[image_index] if image_index is not None and image_index < len(image_cells) else row
+                image = image_cell.find("img")
+                if image:
+                    image_source = image.get("data-src") or image.get("data-original") or image.get("src")
+                    if image_source:
+                        record["avatar"] = urljoin(source_url, image_source.strip())
                 records.append(record)
     return records
