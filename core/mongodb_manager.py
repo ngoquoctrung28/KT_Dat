@@ -2,6 +2,7 @@ import pymongo
 from datetime import datetime, timedelta
 import hashlib
 import streamlit as st
+from core.dat_permissions import is_admin_user, normalize_dat_permissions
 
 class MongoManager:
     """MongoDB API Manager for User Management (Modular approach)"""
@@ -43,6 +44,28 @@ class MongoManager:
                 pass
             return None
 
+    def get_dat_permissions(self, username):
+        """Return center permissions without changing legacy user defaults."""
+        user = self.get_user(username)
+        if user is None:
+            return {"can_tho": False, "tay_do": False}
+        if is_admin_user(user, username):
+            return {"can_tho": True, "tay_do": True}
+        return normalize_dat_permissions(user)
+
+    def has_dat_permission(self, username, center_id):
+        return bool(self.get_dat_permissions(username).get(center_id, False))
+
+    def update_dat_permissions(self, username, can_tho, tay_do):
+        """Update only the nested DAT permission fields."""
+        return self.update_user(
+            username,
+            {
+                "dat_permissions.can_tho": bool(can_tho),
+                "dat_permissions.tay_do": bool(tay_do),
+            },
+        )
+
     def create_user(self, username, password, cccd=None, full_name=None, phone=None, role='user', days=30, active=False):
         """Creates a new user"""
         try:
@@ -69,7 +92,11 @@ class MongoManager:
                 "role": role,
                 "expires_at": expires_at,
                 "created_at": created_at,
-                "is_active": active
+                "is_active": active,
+                "dat_permissions": {
+                    "can_tho": True,
+                    "tay_do": False,
+                },
             }
             
             self.users.insert_one(payload)

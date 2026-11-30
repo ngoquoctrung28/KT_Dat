@@ -65,5 +65,11 @@ node_modules/
 # dotenv environment variables file
 .env
 
+# Streamlit secrets and Python runtime files
+.streamlit/secrets.toml
+__pycache__/
+*.pyc
+scratch/
+
 # dataconnect generated files
 .dataconnect

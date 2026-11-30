@@ -83,6 +83,28 @@ def show_admin_dashboard():
                         st.markdown(f"**ID Thiết bị:** `{u.get('device_id', 'Chưa khóa')}`")
                         formatted_login = format_vn_date(last_login)
                         st.markdown(f"**Đăng nhập cuối:** <code style='letter-spacing: 2px; color: #f59e0b;'>{formatted_login}</code>", unsafe_allow_html=True)
+
+                        permissions = db_mongo.get_dat_permissions(username)
+                        st.markdown("**QUYỀN TRUY CẬP HỆ THỐNG DAT**")
+                        permission_col_1, permission_col_2 = st.columns(2)
+                        with permission_col_1:
+                            can_tho = st.checkbox(
+                                "Cho phép Cần Thơ",
+                                value=permissions.get("can_tho", True),
+                                key=f"perm_can_tho_{username}",
+                            )
+                        with permission_col_2:
+                            tay_do = st.checkbox(
+                                "Cho phép Tây Đô",
+                                value=permissions.get("tay_do", False),
+                                key=f"perm_tay_do_{username}",
+                            )
+                        if st.button("💾 Lưu quyền DAT", key=f"save_perm_{username}"):
+                            if db_mongo.update_dat_permissions(username, can_tho, tay_do):
+                                st.success("Đã cập nhật quyền DAT.")
+                                st.rerun()
+                            else:
+                                st.error("Không thể cập nhật quyền DAT.")
                     
                     with c2:
                         if st.button("➕ Gia hạn +30 ngày", key=f"add_{username}"):
@@ -254,6 +276,20 @@ def show_admin_dashboard():
     # Sidebar Admin Info
     with st.sidebar:
         st.success("💎 ADMIN MODE")
+        if st.button("🔎 Mở tra cứu DAT", use_container_width=True):
+            st.session_state.admin_dat_lookup_open = True
+            st.rerun()
+        if st.session_state.get("admin_dat_lookup_open"):
+            if st.button("✖ Đóng tra cứu DAT", use_container_width=True):
+                st.session_state.admin_dat_lookup_open = False
+                st.rerun()
         if st.button("🚪 Đăng xuất Admin", use_container_width=True):
             st.session_state.authenticated = False
             st.rerun()
+
+    if st.session_state.get("admin_dat_lookup_open"):
+        from core.center_router import render_center_search_ui
+
+        st.divider()
+        st.subheader("🔎 Tra cứu DAT dành cho Admin")
+        render_center_search_ui(st.session_state.get("user", "admin92005"), force_admin=True)

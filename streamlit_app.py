@@ -23,7 +23,7 @@ st.set_page_config(
 
 # Core & UI Imports
 from core.auth import show_auth_page
-from core.dat_lookup import render_user_search_ui
+from core.center_router import clear_center_session_state, render_center_search_ui
 from core.mongodb_manager import db_mongo
 
 def init_app_session():
@@ -40,8 +40,14 @@ def main():
     init_app_session()
     
     if not st.session_state.authenticated:
+        if st.session_state.get("_dat_user_context") is not None:
+            clear_center_session_state()
         show_auth_page()
     else:
+        if st.session_state.get("_dat_user_context") != st.session_state.user:
+            clear_center_session_state()
+            st.session_state._dat_user_context = st.session_state.user
+
         # --- SECURITY MIDDLEWARE ---
         from core.mongodb_manager import get_current_device_info
         ua, ip = get_current_device_info()
@@ -69,7 +75,7 @@ def main():
                 footer {visibility: hidden;}
                 </style>
             """, unsafe_allow_html=True)
-            render_user_search_ui()
+            render_center_search_ui(st.session_state.user)
             
             with st.sidebar:
                 st.markdown(f"**👤 User:** `{st.session_state.user}`")
