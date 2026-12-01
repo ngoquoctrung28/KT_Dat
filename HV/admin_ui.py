@@ -6,6 +6,37 @@ from core.mongodb_manager import db_mongo
 def show_admin_dashboard():
     """Premium Admin Dashboard for User Management"""
     st.title("🛠️ Quản trị hệ thống DAT")
+
+    with st.sidebar:
+        st.success("💎 ADMIN MODE")
+        admin_section = st.radio(
+            "Khu vực làm việc",
+            ["Quản trị tài khoản", "Tra cứu DAT"],
+            key="admin_section",
+        )
+        if st.button("🚪 Đăng xuất Admin", use_container_width=True):
+            st.session_state.authenticated = False
+            st.rerun()
+
+    if admin_section == "Tra cứu DAT":
+        from core.center_router import render_center_search_ui
+        from core.dat_tay_do.config import get_tay_do_config
+
+        st.subheader("🔎 Tra cứu DAT dành cho Admin")
+        config = get_tay_do_config()
+        if not config.enabled:
+            st.warning(
+                "DAT Tây Đô chưa được bật trên môi trường này. "
+                "Hãy thêm ENABLE_DAT_TAY_DO=true và DAT_TAYDO_PASSWORD trong Secrets của Streamlit Cloud."
+            )
+        elif not config.password:
+            st.warning("DAT Tây Đô đang bật nhưng chưa cấu hình DAT_TAYDO_PASSWORD trong Secrets.")
+        elif config.uses_insecure_http and not config.allow_insecure_http:
+            st.warning("Nguồn DAT Tây Đô dùng HTTP và hiện đang bị chặn. Hãy cấu hình kết nối HTTPS an toàn.")
+        else:
+            st.success("DAT Tây Đô đang bật. Bạn có thể chọn DAT Cần Thơ hoặc DAT Tây Đô bên dưới.")
+        render_center_search_ui(st.session_state.get("user", "admin92005"), force_admin=True)
+        return
     
     # Custom CSS for Admin Cards
     st.markdown("""
@@ -77,14 +108,18 @@ def show_admin_dashboard():
                         return dt.strftime(f"%H:%M - {day_vn}, %d/%m/%Y")
                     except: return iso_str
 
-                with st.expander(f"👤 {username} | {status_badge} (Hết hạn: {exp_dt_str})"):
+                permissions = db_mongo.get_dat_permissions(username)
+                can_tho_badge = "✅" if permissions.get("can_tho") else "—"
+                tay_do_badge = "✅" if permissions.get("tay_do") else "—"
+                permission_badge = f"Cần Thơ {can_tho_badge} · Tây Đô {tay_do_badge}"
+
+                with st.expander(f"👤 {username} | {status_badge} | {permission_badge} (Hết hạn: {exp_dt_str})"):
                     c1, c2, c3 = st.columns([2, 1, 1])
                     with c1:
                         st.markdown(f"**ID Thiết bị:** `{u.get('device_id', 'Chưa khóa')}`")
                         formatted_login = format_vn_date(last_login)
                         st.markdown(f"**Đăng nhập cuối:** <code style='letter-spacing: 2px; color: #f59e0b;'>{formatted_login}</code>", unsafe_allow_html=True)
 
-                        permissions = db_mongo.get_dat_permissions(username)
                         st.markdown("**QUYỀN TRUY CẬP HỆ THỐNG DAT**")
                         permission_col_1, permission_col_2 = st.columns(2)
                         with permission_col_1:
@@ -272,24 +307,3 @@ def show_admin_dashboard():
                     if st.button("Clear Log", key=f"clr_{v.get('username')}"):
                         db_mongo.update_user(v.get('username'), {"violation_log": None})
                         st.rerun()
-
-    # Sidebar Admin Info
-    with st.sidebar:
-        st.success("💎 ADMIN MODE")
-        if st.button("🔎 Mở tra cứu DAT", use_container_width=True):
-            st.session_state.admin_dat_lookup_open = True
-            st.rerun()
-        if st.session_state.get("admin_dat_lookup_open"):
-            if st.button("✖ Đóng tra cứu DAT", use_container_width=True):
-                st.session_state.admin_dat_lookup_open = False
-                st.rerun()
-        if st.button("🚪 Đăng xuất Admin", use_container_width=True):
-            st.session_state.authenticated = False
-            st.rerun()
-
-    if st.session_state.get("admin_dat_lookup_open"):
-        from core.center_router import render_center_search_ui
-
-        st.divider()
-        st.subheader("🔎 Tra cứu DAT dành cho Admin")
-        render_center_search_ui(st.session_state.get("user", "admin92005"), force_admin=True)
