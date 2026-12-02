@@ -106,6 +106,10 @@ def _render_student_list(results):
 def render_tay_do_search_ui(username):
     config = get_tay_do_config()
     if not config.enabled:
+        st.warning(
+            "DAT Tây Đô chưa được bật trên Streamlit Cloud. "
+            "Admin cần thêm ENABLE_DAT_TAY_DO=true và DAT_TAYDO_PASSWORD trong Secrets."
+        )
         return
     if not config.password:
         st.warning("DAT Tây Đô đang bật nhưng chưa cấu hình biến môi trường DAT_TAYDO_PASSWORD.")

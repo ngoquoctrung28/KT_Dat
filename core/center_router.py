@@ -30,8 +30,8 @@ def render_center_search_ui(username, force_admin=False):
     permissions = db_mongo.get_dat_permissions(username)
     admin = force_admin or is_admin_user(user, username)
     can_tho = admin or permissions.get("can_tho", True)
-    tay_do_enabled = get_tay_do_config().enabled
-    can_tay_do = tay_do_enabled and (admin or permissions.get("tay_do", False))
+    tay_do_config = get_tay_do_config()
+    can_tay_do = admin or permissions.get("tay_do", False)
 
     if not can_tho:
         _clear_can_tho_state()
@@ -42,7 +42,8 @@ def render_center_search_ui(username, force_admin=False):
     if can_tho:
         centers.append(("can_tho", "DAT CẦN THƠ"))
     if can_tay_do:
-        centers.append(("tay_do", "DAT TÂY ĐÔ"))
+        tay_do_label = "DAT TÂY ĐÔ" if tay_do_config.enabled else "DAT TÂY ĐÔ (chưa cấu hình)"
+        centers.append(("tay_do", tay_do_label))
 
     if not centers:
         st.warning("Tài khoản chưa được cấp quyền truy cập trung tâm DAT nào. Vui lòng liên hệ Admin.")
