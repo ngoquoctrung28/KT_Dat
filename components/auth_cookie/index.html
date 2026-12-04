@@ -3,8 +3,11 @@
 <head><meta charset="utf-8"></head>
 <body>
 <script>
-function send(type, value) {
-  window.parent.postMessage({isStreamlitMessage: true, type: type, value: value}, "*");
+function send(type, data) {
+  window.parent.postMessage(
+    Object.assign({isStreamlitMessage: true, type: type}, data),
+    "*"
+  );
 }
 function readCookie(name) {
   const prefix = encodeURIComponent(name) + "=";
