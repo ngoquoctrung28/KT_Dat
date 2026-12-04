@@ -16,9 +16,14 @@ def show_admin_dashboard():
             key="admin_section",
         )
         if st.button("🚪 Đăng xuất Admin", use_container_width=True):
+            db_mongo.end_login_session(
+                st.session_state.get("user"),
+                st.session_state.get("session_id"),
+            )
             st.session_state.authenticated = False
             st.session_state.user = None
             st.session_state.role = None
+            st.session_state.session_id = None
             clear_login_session(st.session_state)
             st.rerun()
 

@@ -1,6 +1,7 @@
 import pymongo
 from datetime import datetime, timedelta
 import hashlib
+import secrets
 import streamlit as st
 from core.dat_permissions import is_admin_user, normalize_dat_permissions
 
@@ -14,6 +15,7 @@ class MongoManager:
             self.client = pymongo.MongoClient(self.uri, serverSelectionTimeoutMS=5000)
             self.db = self.client["ktdat"]  # Tên database mặc định
             self.users = self.db["users"]   # Collection
+            self.auth_sessions = self.db["auth_sessions"]
         except Exception as e:
             print(f"MongoDB Connection Error: {e}")
         self.max_users = 200
@@ -108,7 +110,7 @@ class MongoManager:
     def authenticate(self, username, password, current_device_id, ip="unknown"):
         """Main authentication flow"""
         if username == "admin92005" and password == "@92005@":
-            return {"role": "admin", "status": "ok", "user": username}
+            return self._activate_login_session(username, "admin")
 
         user = self.get_user(username)
         if not user or user.get('password') != password:
@@ -137,15 +139,39 @@ class MongoManager:
             "last_login": vietnam_now.isoformat()
         })
         self.log_violation(username, current_device_id, ip, "Truy cập hợp lệ.", existing_log=user.get('violation_log'))
-        return {"role": user.get('role', 'user'), "status": "ok", "user": username}
+        return self._activate_login_session(username, user.get('role', 'user'))
 
-    def check_session_integrity(self, username, current_device_id):
+    def _activate_login_session(self, username, role):
+        session_id = secrets.token_urlsafe(32)
+        self.auth_sessions.update_one(
+            {"username": username},
+            {
+                "$set": {
+                    "username": username,
+                    "role": role,
+                    "session_id": session_id,
+                    "created_at": datetime.utcnow(),
+                }
+            },
+            upsert=True,
+        )
+        return {"role": role, "status": "ok", "user": username, "session_id": session_id}
+
+    def check_session_integrity(self, username, current_device_id, session_id=None):
+        if session_id:
+            session = self.auth_sessions.find_one({"username": username}, {"session_id": 1})
+            if not session or session.get("session_id") != session_id:
+                return False, ""
         if username == "admin92005": return True, "ok"
         user = self.get_user(username)
         if not user: return False, "Session lost"
         if not user.get('is_active'):
             return False, "🔒 Tài khoản đã bị khóa hoặc hết hạn."
         return True, "ok"
+
+    def end_login_session(self, username, session_id):
+        if username and session_id:
+            self.auth_sessions.delete_one({"username": username, "session_id": session_id})
 
     def log_violation(self, username, device_id, ip="unknown", custom_msg=None, existing_log=None):
         try:

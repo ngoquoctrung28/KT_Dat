@@ -35,6 +35,8 @@ def init_app_session():
         st.session_state.user = None
     if 'role' not in st.session_state:
         st.session_state.role = None
+    if 'session_id' not in st.session_state:
+        st.session_state.session_id = None
 def main():
     """Main routing and bootstrap logic"""
     init_app_session()
@@ -59,15 +61,17 @@ def main():
             st.session_state._dat_user_context = st.session_state.user
 
         # --- SECURITY MIDDLEWARE ---
-        is_valid, msg = db_mongo.check_session_integrity(st.session_state.user, "")
+        is_valid, msg = db_mongo.check_session_integrity(
+            st.session_state.user,
+            "",
+            st.session_state.get("session_id"),
+        )
         if not is_valid:
             st.session_state.authenticated = False
             st.session_state.user = None
             st.session_state.role = None
+            st.session_state.session_id = None
             clear_login_session(st.session_state)
-            st.error(msg)
-            if st.button("Trở về Đăng nhập"):
-                st.rerun()
             st.stop()
             
         # --- ROLE-BASED ROUTING ---
@@ -94,9 +98,14 @@ def main():
             with st.sidebar:
                 st.markdown(f"**👤 User:** `{st.session_state.user}`")
                 if st.button("🔒 Đăng xuất", use_container_width=True):
+                    db_mongo.end_login_session(
+                        st.session_state.user,
+                        st.session_state.get("session_id"),
+                    )
                     st.session_state.authenticated = False
                     st.session_state.user = None
                     st.session_state.role = None
+                    st.session_state.session_id = None
                     clear_login_session(st.session_state)
                     st.rerun()
 

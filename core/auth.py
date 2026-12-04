@@ -183,6 +183,7 @@ def show_auth_page():
                     st.session_state.authenticated = True
                     st.session_state.user = res['user']
                     st.session_state.role = res['role']
+                    st.session_state.session_id = res['session_id']
                     start_login_session(st.session_state)
                     st.rerun()
                 else:
