@@ -285,7 +285,9 @@ def test_tay_do_detail_escapes_record_and_handles_missing_targets(monkeypatch):
     assert "&lt;script&gt;bad&lt;/script&gt;" in output
     assert "javascript:alert" not in output
     assert "Chưa đủ định mức" in output
-    assert "Nguồn chưa cung cấp định mức" in output
+    assert "Nguồn chưa cung cấp định mức" not in output
+    assert "Dữ liệu DAT Tây Đô" not in output
+    assert "Nguồn: port 68" not in output
 
 
 def test_tay_do_student_cards_escape_data_and_select_report(monkeypatch):

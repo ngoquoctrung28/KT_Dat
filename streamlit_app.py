@@ -25,6 +25,7 @@ st.set_page_config(
 from core.auth import show_auth_page
 from core.center_router import clear_center_session_state, render_center_search_ui
 from core.mongodb_manager import db_mongo
+from core.session_state import clear_login_session, login_session_expired, start_login_session
 
 def init_app_session():
     """Initializes session state variables if not already set"""
@@ -34,7 +35,6 @@ def init_app_session():
         st.session_state.user = None
     if 'role' not in st.session_state:
         st.session_state.role = None
-
 def main():
     """Main routing and bootstrap logic"""
     init_app_session()
@@ -44,19 +44,27 @@ def main():
             clear_center_session_state()
         show_auth_page()
     else:
+        if "login_started_at" not in st.session_state:
+            start_login_session(st.session_state)
+        if login_session_expired(st.session_state):
+            st.session_state.authenticated = False
+            st.session_state.user = None
+            st.session_state.role = None
+            clear_login_session(st.session_state)
+            st.warning("Phiên đăng nhập đã hết 30 phút. Vui lòng đăng nhập lại.")
+            st.stop()
+
         if st.session_state.get("_dat_user_context") != st.session_state.user:
             clear_center_session_state()
             st.session_state._dat_user_context = st.session_state.user
 
         # --- SECURITY MIDDLEWARE ---
-        from core.mongodb_manager import get_current_device_info
-        ua, ip = get_current_device_info()
-        device_id = db_mongo.generate_device_id(ua, ip)
-        
-        is_valid, msg = db_mongo.check_session_integrity(st.session_state.user, device_id)
+        is_valid, msg = db_mongo.check_session_integrity(st.session_state.user, "")
         if not is_valid:
             st.session_state.authenticated = False
             st.session_state.user = None
+            st.session_state.role = None
+            clear_login_session(st.session_state)
             st.error(msg)
             if st.button("Trở về Đăng nhập"):
                 st.rerun()
@@ -69,6 +77,12 @@ def main():
         else:
             st.markdown("""
                 <style>
+                .stAppViewContainer .main .block-container {
+                    max-width: 100% !important;
+                    width: 100% !important;
+                    padding-left: 2rem !important;
+                    padding-right: 2rem !important;
+                }
                 #MainMenu {visibility: hidden;}
                 header {visibility: hidden;}
                 .stAppDeployButton {display:none;}
@@ -81,6 +95,9 @@ def main():
                 st.markdown(f"**👤 User:** `{st.session_state.user}`")
                 if st.button("🔒 Đăng xuất", use_container_width=True):
                     st.session_state.authenticated = False
+                    st.session_state.user = None
+                    st.session_state.role = None
+                    clear_login_session(st.session_state)
                     st.rerun()
 
 if __name__ == "__main__":

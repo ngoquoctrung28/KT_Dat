@@ -59,7 +59,7 @@ def _render_record(record):
         status_text=status_text,
         status_class=status_class,
     )
-    components.html(html_content, height=780, scrolling=True)
+    components.html(html_content, height=920, scrolling=False)
 
 
 def _render_student_list(results):
@@ -172,5 +172,4 @@ def render_tay_do_search_ui(username):
     if len(results) > 1 and st.button("⬅️ Trở lại danh sách", key="tay_do_back_to_list", use_container_width=True):
         st.session_state.tay_do_selected_index = None
         st.rerun()
-    with st.container(border=True):
-        _render_record(record)
+    _render_record(record)

@@ -131,43 +131,20 @@ class MongoManager:
                     return {"status": "error", "message": "Tài khoản đã hết hạn, liên hệ Admin để gia hạn."}
             except Exception: pass
         
-        # 3. Device Locking
-        stored_device_id = user.get('device_id')
-        if stored_device_id and not stored_device_id.startswith("FORCE_LOGOUT") and stored_device_id != current_device_id:
-            self.update_user(username, {"device_id": f"FORCE_LOGOUT_{current_device_id}"})
-            self.log_violation(username, current_device_id, ip, "Cảnh báo: Đăng nhập từ thiết bị lạ. Đã kích hoạt lệnh Đăng xuất kép.", existing_log=user.get('violation_log'))
-            return {
-                "status": "conflict", 
-                "message": "⚠️ Tài khoản này đang đăng nhập ở thiết bị khác. Hệ thống đã đăng xuất cả 2 thiết bị để bảo mật. Vui lòng đăng nhập lại để xác nhận thiết bị này."
-            }
-        
-        # 4. Success
+        # 3. Success
         vietnam_now = datetime.utcnow() + timedelta(hours=7)
         self.update_user(username, {
-            "device_id": current_device_id,
             "last_login": vietnam_now.isoformat()
         })
         self.log_violation(username, current_device_id, ip, "Truy cập hợp lệ.", existing_log=user.get('violation_log'))
-        
         return {"role": user.get('role', 'user'), "status": "ok", "user": username}
 
     def check_session_integrity(self, username, current_device_id):
         if username == "admin92005": return True, "ok"
-        
         user = self.get_user(username)
         if not user: return False, "Session lost"
-        
         if not user.get('is_active'):
             return False, "🔒 Tài khoản đã bị khóa hoặc hết hạn."
-            
-        stored_id = user.get('device_id')
-        if stored_id and stored_id.startswith("FORCE_LOGOUT"):
-            self.update_user(username, {"device_id": None})
-            return False, "⚠️ Cảnh báo: Tài khoản của bạn vừa đăng nhập ở thiết bị khác. Bạn đã bị đăng xuất để bảo mật."
-
-        if stored_id != current_device_id:
-            return False, "⚠️ Cảnh báo: Tài khoản đang được truy cập trên thiết bị khác!"
-            
         return True, "ok"
 
     def log_violation(self, username, device_id, ip="unknown", custom_msg=None, existing_log=None):
