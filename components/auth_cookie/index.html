@@ -9,31 +9,57 @@ function send(type, data) {
     "*"
   );
 }
-function readCookie(name) {
+function storageAreas() {
+  const areas = [];
+  try { areas.push(window.localStorage); } catch (error) {}
+  try { if (window.parent !== window) areas.push(window.parent.localStorage); } catch (error) {}
+  try { if (window.top !== window) areas.push(window.top.localStorage); } catch (error) {}
+  return areas;
+}
+function cookieDocuments() {
+  const documents = [document];
+  try { if (window.parent !== window) documents.push(window.parent.document); } catch (error) {}
+  try { if (window.top !== window) documents.push(window.top.document); } catch (error) {}
+  return documents;
+}
+function readCookieFrom(doc, name) {
   const prefix = encodeURIComponent(name) + "=";
-  const item = document.cookie.split("; ").find(value => value.startsWith(prefix));
+  const item = doc.cookie.split("; ").find(value => value.startsWith(prefix));
   return item ? decodeURIComponent(item.slice(prefix.length)) : null;
 }
 function readStoredValue(name) {
-  try {
-    const value = window.localStorage.getItem(name);
-    if (value) return value;
-  } catch (error) {}
-  return readCookie(name);
+  for (const area of storageAreas()) {
+    try {
+      const value = area.getItem(name);
+      if (value) return value;
+    } catch (error) {}
+  }
+  for (const doc of cookieDocuments()) {
+    try {
+      const value = readCookieFrom(doc, name);
+      if (value) return value;
+    } catch (error) {}
+  }
+  return null;
 }
 function storeValue(name, value, maxAge, secure) {
-  try {
-    window.localStorage.setItem(name, value || "");
-  } catch (error) {}
+  for (const area of storageAreas()) {
+    try { area.setItem(name, value || ""); } catch (error) {}
+  }
   let cookie = encodeURIComponent(name) + "=" + encodeURIComponent(value || "") + "; path=/; max-age=" + maxAge + "; SameSite=Lax";
   if (secure) cookie += "; Secure";
-  document.cookie = cookie;
+  for (const doc of cookieDocuments()) {
+    try { doc.cookie = cookie; } catch (error) {}
+  }
 }
 function removeStoredValue(name) {
-  try {
-    window.localStorage.removeItem(name);
-  } catch (error) {}
-  document.cookie = encodeURIComponent(name) + "=; path=/; max-age=0; SameSite=Lax";
+  for (const area of storageAreas()) {
+    try { area.removeItem(name); } catch (error) {}
+  }
+  const cookie = encodeURIComponent(name) + "=; path=/; max-age=0; SameSite=Lax";
+  for (const doc of cookieDocuments()) {
+    try { doc.cookie = cookie; } catch (error) {}
+  }
 }
 function render(event) {
   if (!event.data || event.data.type !== "streamlit:render") return;
