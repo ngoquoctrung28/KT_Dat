@@ -14,19 +14,38 @@ function readCookie(name) {
   const item = document.cookie.split("; ").find(value => value.startsWith(prefix));
   return item ? decodeURIComponent(item.slice(prefix.length)) : null;
 }
+function readStoredValue(name) {
+  try {
+    const value = window.localStorage.getItem(name);
+    if (value) return value;
+  } catch (error) {}
+  return readCookie(name);
+}
+function storeValue(name, value, maxAge, secure) {
+  try {
+    window.localStorage.setItem(name, value || "");
+  } catch (error) {}
+  let cookie = encodeURIComponent(name) + "=" + encodeURIComponent(value || "") + "; path=/; max-age=" + maxAge + "; SameSite=Lax";
+  if (secure) cookie += "; Secure";
+  document.cookie = cookie;
+}
+function removeStoredValue(name) {
+  try {
+    window.localStorage.removeItem(name);
+  } catch (error) {}
+  document.cookie = encodeURIComponent(name) + "=; path=/; max-age=0; SameSite=Lax";
+}
 function render(event) {
   if (!event.data || event.data.type !== "streamlit:render") return;
   const args = event.data.args || {};
   if (args.method === "set") {
-    let cookie = encodeURIComponent(args.cookie) + "=" + encodeURIComponent(args.value || "") + "; path=/; max-age=" + args.max_age + "; SameSite=Lax";
-    if (args.secure) cookie += "; Secure";
-    document.cookie = cookie;
+    storeValue(args.cookie, args.value || "", args.max_age, args.secure);
     send("streamlit:setComponentValue", {value: {ready: true, value: args.value || ""}});
   } else if (args.method === "delete") {
-    document.cookie = encodeURIComponent(args.cookie) + "=; path=/; max-age=0; SameSite=Lax";
+    removeStoredValue(args.cookie);
     send("streamlit:setComponentValue", {value: {ready: true, value: ""}});
   } else {
-    send("streamlit:setComponentValue", {value: {ready: true, value: readCookie(args.cookie)}});
+    send("streamlit:setComponentValue", {value: {ready: true, value: readStoredValue(args.cookie)}});
   }
 }
 window.addEventListener("message", render);
