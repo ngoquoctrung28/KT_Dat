@@ -72,7 +72,7 @@ def main():
             st.session_state.role = None
             st.session_state.session_id = None
             clear_login_session(st.session_state)
-            st.stop()
+            st.rerun()
             
         # --- ROLE-BASED ROUTING ---
         if st.session_state.role == "admin":
