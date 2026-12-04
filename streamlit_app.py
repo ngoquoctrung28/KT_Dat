@@ -37,9 +37,31 @@ def init_app_session():
         st.session_state.role = None
     if 'session_id' not in st.session_state:
         st.session_state.session_id = None
+
+
+def _check_active_login_session():
+    if not st.session_state.get("authenticated"):
+        return
+    valid, _ = db_mongo.check_session_integrity(
+        st.session_state.get("user"),
+        "",
+        st.session_state.get("session_id"),
+    )
+    if not valid:
+        st.session_state.authenticated = False
+        st.session_state.user = None
+        st.session_state.role = None
+        st.session_state.session_id = None
+        clear_login_session(st.session_state)
+        st.rerun()
+
+
+if hasattr(st, "fragment"):
+    _check_active_login_session = st.fragment(run_every="10s")(_check_active_login_session)
 def main():
     """Main routing and bootstrap logic"""
     init_app_session()
+    _check_active_login_session()
     
     if not st.session_state.authenticated:
         if st.session_state.get("_dat_user_context") is not None:
