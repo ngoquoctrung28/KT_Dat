@@ -186,7 +186,6 @@ def show_auth_page():
                     st.session_state.session_id = res['session_id']
                     start_login_session(st.session_state)
                     set_session_cookie(res['session_id'])
-                    st.rerun()
                 else:
                     st.error(res['message'])
         
