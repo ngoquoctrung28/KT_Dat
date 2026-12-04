@@ -30,7 +30,6 @@ from core.session_state import (
     clear_session_cookie,
     get_session_cookie,
     login_session_expired,
-    set_session_cookie,
     start_login_session,
 )
 
@@ -44,8 +43,6 @@ def init_app_session():
         st.session_state.role = None
     if 'session_id' not in st.session_state:
         st.session_state.session_id = None
-    if '_auth_cookie_synced' not in st.session_state:
-        st.session_state._auth_cookie_synced = False
 
 
 def _restore_session_from_cookie():
@@ -107,10 +104,6 @@ def main():
             clear_center_session_state()
         show_auth_page()
     else:
-        if not st.session_state.get("_auth_cookie_synced"):
-            st.session_state._auth_cookie_synced = True
-            set_session_cookie(st.session_state.get("session_id"))
-
         if "login_started_at" not in st.session_state:
             start_login_session(st.session_state)
         if login_session_expired(st.session_state):
@@ -119,7 +112,6 @@ def main():
             st.session_state.role = None
             clear_login_session(st.session_state)
             clear_session_cookie()
-            st.session_state._auth_cookie_synced = False
             st.warning("Phiên đăng nhập đã hết 30 phút. Vui lòng đăng nhập lại.")
             st.stop()
 
@@ -187,7 +179,6 @@ def main():
                     st.session_state.session_id = None
                     clear_login_session(st.session_state)
                     clear_session_cookie()
-                    st.session_state._auth_cookie_synced = False
                     st.rerun()
 
 if __name__ == "__main__":
