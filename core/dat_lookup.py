@@ -503,6 +503,14 @@ def render_user_search_ui():
                 st.session_state.selected_record = None
                 st.rerun()
                 
-        st.components.v1.html(html_content, height=900, scrolling=False)
+        report_height = 900
+        if st.session_state.selected_record:
+            report_height = 1300 + min(len(sessions), 35) * 44
+        st.components.v1.html(
+            html_content,
+            width=1200,
+            height=report_height,
+            scrolling=False,
+        )
     else:
         st.error("Giao diện Premium Dashboard bị thiếu!")

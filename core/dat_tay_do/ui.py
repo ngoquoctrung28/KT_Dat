@@ -59,7 +59,7 @@ def _render_record(record):
         status_text=status_text,
         status_class=status_class,
     )
-    components.html(html_content, height=920, scrolling=False)
+    components.html(html_content, width=1200, height=1200, scrolling=False)
 
 
 def _render_student_list(results):

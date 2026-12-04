@@ -147,6 +147,17 @@ def main():
                     padding-left: 2rem !important;
                     padding-right: 2rem !important;
                 }
+                [data-testid="stMainBlockContainer"] {
+                    max-width: 100% !important;
+                    width: 100% !important;
+                    padding-left: 2rem !important;
+                    padding-right: 2rem !important;
+                }
+                [data-testid="stIFrame"],
+                [data-testid="stIFrame"] iframe {
+                    width: 100% !important;
+                    max-width: 100% !important;
+                }
                 #MainMenu {visibility: hidden;}
                 header {visibility: hidden;}
                 .stAppDeployButton {display:none;}
