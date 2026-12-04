@@ -25,7 +25,13 @@ st.set_page_config(
 from core.auth import show_auth_page
 from core.center_router import clear_center_session_state, render_center_search_ui
 from core.mongodb_manager import db_mongo
-from core.session_state import clear_login_session, login_session_expired, start_login_session
+from core.session_state import (
+    clear_login_session,
+    clear_session_cookie,
+    get_session_cookie,
+    login_session_expired,
+    start_login_session,
+)
 
 def init_app_session():
     """Initializes session state variables if not already set"""
@@ -37,6 +43,32 @@ def init_app_session():
         st.session_state.role = None
     if 'session_id' not in st.session_state:
         st.session_state.session_id = None
+
+
+def _restore_session_from_cookie():
+    """Rebuild authentication state after a browser refresh."""
+    if st.session_state.get("_auth_cookie_checked"):
+        return
+
+    ready, cookie_session_id = get_session_cookie()
+    if not ready:
+        st.caption("Đang kiểm tra phiên đăng nhập...")
+        st.stop()
+
+    st.session_state._auth_cookie_checked = True
+    if not cookie_session_id:
+        return
+
+    restored = db_mongo.restore_login_session(cookie_session_id)
+    if not restored:
+        clear_session_cookie()
+        return
+
+    st.session_state.authenticated = True
+    st.session_state.user = restored["user"]
+    st.session_state.role = restored["role"]
+    st.session_state.session_id = restored["session_id"]
+    start_login_session(st.session_state, restored["started_at"])
 
 
 def _check_active_login_session():
@@ -53,6 +85,7 @@ def _check_active_login_session():
         st.session_state.role = None
         st.session_state.session_id = None
         clear_login_session(st.session_state)
+        clear_session_cookie()
         st.rerun()
 
 
@@ -62,6 +95,9 @@ def main():
     """Main routing and bootstrap logic"""
     init_app_session()
     _check_active_login_session()
+
+    if not st.session_state.authenticated:
+        _restore_session_from_cookie()
     
     if not st.session_state.authenticated:
         if st.session_state.get("_dat_user_context") is not None:
@@ -75,6 +111,7 @@ def main():
             st.session_state.user = None
             st.session_state.role = None
             clear_login_session(st.session_state)
+            clear_session_cookie()
             st.warning("Phiên đăng nhập đã hết 30 phút. Vui lòng đăng nhập lại.")
             st.stop()
 
@@ -94,6 +131,7 @@ def main():
             st.session_state.role = None
             st.session_state.session_id = None
             clear_login_session(st.session_state)
+            clear_session_cookie()
             st.rerun()
             
         # --- ROLE-BASED ROUTING ---
@@ -129,6 +167,7 @@ def main():
                     st.session_state.role = None
                     st.session_state.session_id = None
                     clear_login_session(st.session_state)
+                    clear_session_cookie()
                     st.rerun()
 
 if __name__ == "__main__":

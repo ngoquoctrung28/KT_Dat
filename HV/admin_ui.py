@@ -2,7 +2,7 @@ import streamlit as st
 import pandas as pd
 from datetime import datetime
 from core.mongodb_manager import db_mongo
-from core.session_state import clear_login_session
+from core.session_state import clear_login_session, clear_session_cookie
 
 def show_admin_dashboard():
     """Premium Admin Dashboard for User Management"""
@@ -25,6 +25,7 @@ def show_admin_dashboard():
             st.session_state.role = None
             st.session_state.session_id = None
             clear_login_session(st.session_state)
+            clear_session_cookie()
             st.rerun()
 
     if admin_section == "Tra cứu DAT":

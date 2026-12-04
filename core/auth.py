@@ -1,6 +1,6 @@
 import streamlit as st
 from core.mongodb_manager import db_mongo, get_current_device_info
-from core.session_state import start_login_session
+from core.session_state import set_session_cookie, start_login_session
 
 def show_auth_page():
     """Senior UI/UX Refactored Auth Portal - Performance Optimized Edition"""
@@ -185,6 +185,7 @@ def show_auth_page():
                     st.session_state.role = res['role']
                     st.session_state.session_id = res['session_id']
                     start_login_session(st.session_state)
+                    set_session_cookie(res['session_id'])
                     st.rerun()
                 else:
                     st.error(res['message'])

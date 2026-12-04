@@ -1,0 +1,34 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"></head>
+<body>
+<script>
+function send(type, value) {
+  window.parent.postMessage({isStreamlitMessage: true, type: type, value: value}, "*");
+}
+function readCookie(name) {
+  const prefix = encodeURIComponent(name) + "=";
+  const item = document.cookie.split("; ").find(value => value.startsWith(prefix));
+  return item ? decodeURIComponent(item.slice(prefix.length)) : null;
+}
+function render(event) {
+  if (!event.data || event.data.type !== "streamlit:render") return;
+  const args = event.data.args || {};
+  if (args.method === "set") {
+    let cookie = encodeURIComponent(args.cookie) + "=" + encodeURIComponent(args.value || "") + "; path=/; max-age=" + args.max_age + "; SameSite=Lax";
+    if (args.secure) cookie += "; Secure";
+    document.cookie = cookie;
+    send("streamlit:setComponentValue", {ready: true, value: args.value || ""});
+  } else if (args.method === "delete") {
+    document.cookie = encodeURIComponent(args.cookie) + "=; path=/; max-age=0; SameSite=Lax";
+    send("streamlit:setComponentValue", {ready: true, value: ""});
+  } else {
+    send("streamlit:setComponentValue", {ready: true, value: readCookie(args.cookie)});
+  }
+}
+window.addEventListener("message", render);
+send("streamlit:componentReady", {apiVersion: 1});
+send("streamlit:setFrameHeight", {height: 0});
+</script>
+</body>
+</html>

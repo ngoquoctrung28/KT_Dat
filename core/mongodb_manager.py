@@ -1,5 +1,5 @@
 import pymongo
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import hashlib
 import secrets
 import streamlit as st
@@ -157,11 +157,57 @@ class MongoManager:
         )
         return {"role": role, "status": "ok", "user": username, "session_id": session_id}
 
+    def restore_login_session(self, session_id, max_age=timedelta(minutes=30)):
+        """Restore a browser session after Streamlit creates a new session.
+
+        Streamlit's in-memory ``session_state`` is lost on a page refresh, so
+        the browser cookie only carries the random session id.  The identity,
+        role and age are resolved and checked here against MongoDB.
+        """
+        if not session_id:
+            return None
+        try:
+            session = self.auth_sessions.find_one({"session_id": session_id})
+            if not session:
+                return None
+
+            created_at = session.get("created_at")
+            if not isinstance(created_at, datetime):
+                return None
+            if created_at.tzinfo is None:
+                created_at = created_at.replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) - created_at >= max_age:
+                self.auth_sessions.delete_one({"session_id": session_id})
+                return None
+
+            username = session.get("username")
+            valid, _ = self.check_session_integrity(username, "", session_id)
+            if not valid:
+                return None
+            return {
+                "user": username,
+                "role": session.get("role", "user"),
+                "session_id": session_id,
+                "started_at": created_at,
+            }
+        except Exception:
+            return None
+
     def check_session_integrity(self, username, current_device_id, session_id=None):
         if session_id:
-            session = self.auth_sessions.find_one({"username": username}, {"session_id": 1})
+            session = self.auth_sessions.find_one(
+                {"username": username},
+                {"session_id": 1, "created_at": 1},
+            )
             if not session or session.get("session_id") != session_id:
                 return False, ""
+            created_at = session.get("created_at")
+            if isinstance(created_at, datetime):
+                if created_at.tzinfo is None:
+                    created_at = created_at.replace(tzinfo=timezone.utc)
+                if datetime.now(timezone.utc) - created_at >= timedelta(minutes=30):
+                    self.auth_sessions.delete_one({"username": username, "session_id": session_id})
+                    return False, "Phiên đăng nhập đã hết 30 phút."
         if username == "admin92005": return True, "ok"
         user = self.get_user(username)
         if not user: return False, "Session lost"
