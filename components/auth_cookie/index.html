@@ -1,14 +1,11 @@
 <!doctype html>
 <html>
-<head><meta charset="utf-8"></head>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdn.jsdelivr.net/npm/streamlit-component-lib@1.3.0/dist/streamlit.js"></script>
+</head>
 <body>
 <script>
-function send(type, data) {
-  window.parent.postMessage(
-    Object.assign({isStreamlitMessage: true, type: type}, data),
-    "*"
-  );
-}
 function storageAreas() {
   const areas = [];
   try { areas.push(window.localStorage); } catch (error) {}
@@ -16,17 +13,20 @@ function storageAreas() {
   try { if (window.top !== window) areas.push(window.top.localStorage); } catch (error) {}
   return areas;
 }
+
 function cookieDocuments() {
   const documents = [document];
   try { if (window.parent !== window) documents.push(window.parent.document); } catch (error) {}
   try { if (window.top !== window) documents.push(window.top.document); } catch (error) {}
   return documents;
 }
+
 function readCookieFrom(doc, name) {
   const prefix = encodeURIComponent(name) + "=";
   const item = doc.cookie.split("; ").find(value => value.startsWith(prefix));
   return item ? decodeURIComponent(item.slice(prefix.length)) : null;
 }
+
 function readStoredValue(name) {
   for (const area of storageAreas()) {
     try {
@@ -42,6 +42,7 @@ function readStoredValue(name) {
   }
   return null;
 }
+
 function storeValue(name, value, maxAge, secure) {
   for (const area of storageAreas()) {
     try { area.setItem(name, value || ""); } catch (error) {}
@@ -52,6 +53,7 @@ function storeValue(name, value, maxAge, secure) {
     try { doc.cookie = cookie; } catch (error) {}
   }
 }
+
 function removeStoredValue(name) {
   for (const area of storageAreas()) {
     try { area.removeItem(name); } catch (error) {}
@@ -61,22 +63,27 @@ function removeStoredValue(name) {
     try { doc.cookie = cookie; } catch (error) {}
   }
 }
-function render(event) {
-  if (!event.data || event.data.type !== "streamlit:render") return;
-  const args = event.data.args || {};
+
+function onRender(event) {
+  const args = event.detail.args || {};
+  let value = null;
+
   if (args.method === "set") {
     storeValue(args.cookie, args.value || "", args.max_age, args.secure);
-    send("streamlit:setComponentValue", {value: {ready: true, value: args.value || ""}});
+    value = args.value || "";
   } else if (args.method === "delete") {
     removeStoredValue(args.cookie);
-    send("streamlit:setComponentValue", {value: {ready: true, value: ""}});
+    value = "";
   } else {
-    send("streamlit:setComponentValue", {value: {ready: true, value: readStoredValue(args.cookie)}});
+    value = readStoredValue(args.cookie);
   }
+
+  Streamlit.setComponentValue({ready: true, value: value});
 }
-window.addEventListener("message", render);
-send("streamlit:componentReady", {apiVersion: 1});
-send("streamlit:setFrameHeight", {height: 0});
+
+Streamlit.events.addEventListener(Streamlit.RENDER_EVENT, onRender);
+Streamlit.setComponentReady();
+Streamlit.setFrameHeight(0);
 </script>
 </body>
 </html>
