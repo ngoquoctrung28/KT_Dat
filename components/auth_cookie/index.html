@@ -21,12 +21,12 @@ function render(event) {
     let cookie = encodeURIComponent(args.cookie) + "=" + encodeURIComponent(args.value || "") + "; path=/; max-age=" + args.max_age + "; SameSite=Lax";
     if (args.secure) cookie += "; Secure";
     document.cookie = cookie;
-    send("streamlit:setComponentValue", {ready: true, value: args.value || ""});
+    send("streamlit:setComponentValue", {value: {ready: true, value: args.value || ""}});
   } else if (args.method === "delete") {
     document.cookie = encodeURIComponent(args.cookie) + "=; path=/; max-age=0; SameSite=Lax";
-    send("streamlit:setComponentValue", {ready: true, value: ""});
+    send("streamlit:setComponentValue", {value: {ready: true, value: ""}});
   } else {
-    send("streamlit:setComponentValue", {ready: true, value: readCookie(args.cookie)});
+    send("streamlit:setComponentValue", {value: {ready: true, value: readCookie(args.cookie)}});
   }
 }
 window.addEventListener("message", render);
