@@ -91,7 +91,7 @@ class Server2Scraper:
                 target_km, target_hours, target_night = 710.0, 24.0, 4.0
                 short_course = "B1"
             elif "C" in course_name:
-                target_km, target_hours, target_night = 825.0, 24.0, 4.0
+                target_km, target_hours, target_night = 825.0, 24.0, 1.5
                 short_course = "C"
 
             # Helper for percentage calculation
