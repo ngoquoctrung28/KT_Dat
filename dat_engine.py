@@ -114,7 +114,8 @@ class DatEngine:
             # Standard Targets
             t_km, t_h, t_n = 810.0, 24.0, 4.0
             if "B1" in cn: t_km, t_h, t_n = 710.0, 12.0, 2.0
-            elif "C" in cn: t_km, t_h, t_n = 825.0, 24.0, 1.5
+            elif "C1" in cn: t_km, t_h, t_n = 825.0, 24.0, 1.5
+            elif "C" in cn: t_km, t_h, t_n = 825.0, 24.0, 4.0
             elif "B2" in cn: t_km, t_h, t_n = 810.0, 20.0, 2.0
 
             def parse_val(v_idx):
@@ -152,7 +153,8 @@ class DatEngine:
             # Standard Targets
             t_km, t_h, t_n = 810.0, 24.0, 4.0
             if "B1" in cn: t_km, t_h, t_n = 710.0, 12.0, 2.0
-            elif "C" in cn: t_km, t_h, t_n = 825.0, 24.0, 1.5
+            elif "C1" in cn: t_km, t_h, t_n = 825.0, 24.0, 1.5
+            elif "C" in cn: t_km, t_h, t_n = 825.0, 24.0, 4.0
             elif "B2" in cn: t_km, t_h, t_n = 810.0, 20.0, 2.0
 
             # Server 2 usually provides KM and Hours directly or as formatted strings

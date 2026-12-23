@@ -90,8 +90,11 @@ class Server2Scraper:
             if "B1" in course_name:
                 target_km, target_hours, target_night = 710.0, 24.0, 4.0
                 short_course = "B1"
-            elif "C" in course_name:
+            elif "C1" in course_name:
                 target_km, target_hours, target_night = 825.0, 24.0, 1.5
+                short_course = "C1"
+            elif "C" in course_name:
+                target_km, target_hours, target_night = 825.0, 24.0, 4.0
                 short_course = "C"
 
             # Helper for percentage calculation

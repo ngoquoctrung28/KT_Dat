@@ -330,7 +330,8 @@ class DatEnginePro:
         cn = str(raw.get('course', '')).upper()
         t_km, t_h, t_n = 810.0, 20.0, 2.0
         if "B1" in cn: t_km, t_h, t_n = 710.0, 12.0, 2.0
-        elif "C" in cn: t_km, t_h, t_n = 825.0, 24.0, 1.5
+        elif "C1" in cn: t_km, t_h, t_n = 825.0, 24.0, 1.5
+        elif "C" in cn: t_km, t_h, t_n = 825.0, 24.0, 4.0
         def pct(v, t): return int((v/t)*100) if t > 0 else 0
         km, hrs, night = raw.get('km', 0.0), raw.get('hrs', 0.0), raw.get('night', 0.0)
         return {

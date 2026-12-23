@@ -172,8 +172,10 @@ class DatScraper:
             
             if "B-C" in cn or "B LÊN C" in cn:
                 target_km, target_hours, target_night = 210.0, 5.0, 1.0
-            elif "C" in cn: # Covers C1, HẠNG C
+            elif "C1" in cn:
                 target_km, target_hours, target_night = 825.0, 24.0, 1.5
+            elif "C" in cn:
+                target_km, target_hours, target_night = 825.0, 24.0, 4.0
             elif "B1" in cn: # Covers B01, B11
                 target_km, target_hours, target_night = 710.0, 12.0, 2.0
             elif "B2" in cn or "HẠNG B" in cn or " B " in cn:
